@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="255mm" height="172mm" viewBox="21 21 255 172">
+  <rect id="card" inkscape:label="Card" x="24" y="24" width="249" height="162" rx="10" fill="#FBF6EC" stroke="#2B3A55" stroke-width="1"/>
+  <circle id="sun" inkscape:label="Sun" cx="206" cy="78" r="22" fill="#F2A03D"/>
+  <path id="far-hills" inkscape:label="Far hills" d="M 30 150 C 62 112, 92 84, 124 104 S 176 136, 214 112 S 252 96, 267 110 L 267 176 L 30 176 Z" fill="#7FA6A8"/>
+  <path id="near-hills" inkscape:label="Near hills" d="M 30 160 C 70 134, 104 130, 140 146 S 214 166, 267 140 L 267 176 L 30 176 Z" fill="#2F5D62"/>
+  <path id="wave-1" inkscape:label="Wave 1" d="M 44 52 C 58 44, 72 60, 86 52 S 114 44, 128 52" fill="none" stroke="#2B3A55" stroke-width="0.8" stroke-linecap="round"/>
+  <path id="wave-2" inkscape:label="Wave 2" d="M 56 64 C 70 56, 84 72, 98 64 S 126 56, 140 64" fill="none" stroke="#2B3A55" stroke-width="0.8" stroke-linecap="round"/>
+  <polygon id="star" inkscape:label="Star" points="62,100 65,108 73,108 67,113 69,121 62,116 55,121 57,113 51,108 59,108" fill="#E8B04A"/>
+  <circle id="dot-1" inkscape:label="Dot 1" cx="238" cy="52" r="3" fill="#2B3A55"/>
+  <circle id="dot-2" inkscape:label="Dot 2" cx="250" cy="62" r="1.8" fill="#2B3A55"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="255mm" height="172mm" viewBox="0 0 255 172">
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B3A55"/>
+      <stop offset="0.45" stop-color="#7B5EA7"/>
+      <stop offset="0.75" stop-color="#F2A03D"/>
+      <stop offset="1" stop-color="#F6D186"/>
+    </linearGradient>
+  </defs>
+  <rect id="sky" inkscape:label="Dusk gradient" x="27" y="12" width="201" height="148" fill="url(#dusk)"/>
+  <polygon id="star" inkscape:label="Star shape" fill="#2F5D62" points="127.5,12 144.4,50.9 186.4,45.7 161.4,79.9 186.4,114.1 144.4,108.9 127.5,147.8 110.6,108.9 68.6,114.1 93.6,79.9 68.6,45.7 110.6,50.9"/>
+</svg>
