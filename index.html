@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curvyo - draw, prepare, produce</title>
+<meta name="description" content="Curvyo is one vector app to draw, prepare and produce work on laser cutters, cutting plotters, embroidery machines and CNC mills. Local-first, no telemetry, free software.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="index.html">Curvyo</a>
+    <nav aria-label="Main">
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="features.html">Features</a>
+      <a href="docs/index.html">Documentation</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">Draw, prepare, produce.</p>
+        <h1 id="hero-title">One vector app, from the first line to the machine.</h1>
+        <p class="lead">Curvyo is a single place to draw your design, prepare the job and write the file for your laser cutter, cutting plotter, embroidery machine or CNC mill.</p>
+        <div class="actions">
+          <a class="btn" href="https://curvyo.github.io/curvyo/">Try the browser demo</a>
+          <a class="btn secondary" href="docs/index.html">Documentation</a>
+        </div>
+      </div>
+      <svg viewBox="0 0 320 240" role="img" aria-labelledby="hero-art-title" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent)">
+        <title id="hero-art-title">A Bézier curve with two nodes and their handles</title>
+        <path d="M40 180 C 80 40, 220 40, 280 150" stroke-width="4"/>
+        <path d="M40 180 L 80 40 M280 150 L 220 40" stroke-width="1.5" stroke-dasharray="5 6" opacity=".7"/>
+        <circle cx="80" cy="40" r="6" fill="var(--bg)"/>
+        <circle cx="220" cy="40" r="6" fill="var(--bg)"/>
+        <rect x="33" y="173" width="14" height="14" fill="currentColor" stroke="none"/>
+        <rect x="273" y="143" width="14" height="14" fill="currentColor" stroke="none"/>
+        <path d="M20 212 H300" stroke-width="1.5" opacity=".5"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="alt" aria-labelledby="machines-title">
+    <div class="wrap">
+      <h2 id="machines-title">Made for the machine on your bench</h2>
+      <p>Manufacturing is the point. Every page of a project is the work area of a real machine, and the file Curvyo writes comes from the same moves you preview on screen.</p>
+      <div class="grid">
+        <article class="card machine">
+          <svg viewBox="0 0 120 90" role="img" aria-labelledby="art-laser" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <title id="art-laser">Laser head above a workpiece</title>
+            <path d="M8 18 H112"/><rect x="48" y="18" width="24" height="14" rx="2"/>
+            <path d="M60 32 V54" stroke-dasharray="3 4"/>
+            <path d="M12 78 H108"/><circle cx="60" cy="66" r="12"/>
+          </svg>
+          <h3>Laser cutters</h3>
+          <p>Cut, score and engrave with an ordered operation list, a job preview with time, and G-code for GRBL lasers.</p>
+        </article>
+        <article class="card machine">
+          <svg viewBox="0 0 120 90" role="img" aria-labelledby="art-plotter" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <title id="art-plotter">Blade holder over a sheet with a cut curve</title>
+            <path d="M8 14 H112"/><path d="M52 14 V30 L60 42 L68 30 V14"/>
+            <rect x="12" y="50" width="96" height="30" rx="2"/>
+            <path d="M24 72 C 36 54, 52 54, 60 66 S 84 78, 96 58" stroke-dasharray="1 5"/>
+          </svg>
+          <h3>Cutting plotters</h3>
+          <p>Lay out Cut and Draw work on your machine's real cutting area. Output for Cricut Design Space, HPGL, GPGL and DXF.</p>
+        </article>
+        <article class="card machine">
+          <svg viewBox="0 0 120 90" role="img" aria-labelledby="art-emb" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <title id="art-emb">Embroidery hoop with a stitched heart and a needle</title>
+            <circle cx="52" cy="50" r="32"/><circle cx="52" cy="50" r="27" opacity=".5"/>
+            <path d="M52 66 C 30 52, 36 36, 46 38 C 50 39, 52 43, 52 45 C 52 43, 54 39, 58 38 C 68 36, 74 52, 52 66 Z" stroke-dasharray="4 4"/>
+            <path d="M100 6 V30 M100 30 l-3 -5 M100 30 l3 -5"/>
+          </svg>
+          <h3>Embroidery machines</h3>
+          <p>Turn drawings into running stitches, fills and satin columns, watch the stitch simulation, and save DST, JEF, EXP, PES, VP3, XXX or U01.</p>
+        </article>
+        <article class="card machine">
+          <svg viewBox="0 0 120 90" role="img" aria-labelledby="art-mill" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <title id="art-mill">End mill above a block with a pocket</title>
+            <rect x="48" y="6" width="24" height="18" rx="2"/><path d="M54 24 V46 H66 V24"/><path d="M54 40 H66" opacity=".6"/>
+            <path d="M10 58 H46 V74 H74 V58 H110 V82 H10 Z"/>
+          </svg>
+          <h3>CNC mills</h3>
+          <p>Profile, pocket, drill and V-carve with tabs, a tool library and tool changes. G-code for GRBL, grblHAL, Mach3, Mach4 and LinuxCNC, checked on a simulated GRBL machine.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="simple-title">
+    <div class="wrap narrow">
+      <h2 id="simple-title">Simple by design</h2>
+      <p class="lead">A plain interface that stays out of your way: a drawing canvas, a thin tool rail and one properties panel.</p>
+      <ul class="feature-list">
+        <li><strong>No menu bar.</strong> Tabs on the side of the panel hold files, styles, layers, fonts and machines, so there is one place to look.</li>
+        <li><strong>Controls show up when they apply.</strong> With nothing selected the panel is empty; controls that do not apply are hidden, not greyed out.</li>
+        <li><strong>The drawing stays yours.</strong> Preparing a job assigns operations to objects. It never changes the artwork.</li>
+        <li><strong>One consistent button, slider and field.</strong> Symbols with tooltips, one accent colour for "selected", and the same rules everywhere.</li>
+        <li><strong>Undo that makes sense.</strong> Every interaction is one undoable step, and steps you took back are kept as branches instead of being lost.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="alt" aria-labelledby="features-title">
+    <div class="wrap">
+      <h2 id="features-title">What you can do</h2>
+      <p>The short list. <a href="features.html">The long list is on the features page.</a></p>
+
+      <h3 class="group-title">Draw</h3>
+      <div class="grid">
+        <div class="card"><h3>Paths and nodes</h3><p>Bézier, Spiro and B-spline pen modes. Node types, segment bending, join and split.</p></div>
+        <div class="card"><h3>Shapes and text</h3><p>Rectangle, ellipse, polygon and star with live handles. Text with a font library, including single-line fonts, and text on a path.</p></div>
+        <div class="card"><h3>Combine</h3><p>Union, difference, intersection, offset, weld, fracture and cut at crossings.</p></div>
+        <div class="card"><h3>Trace and import</h3><p>Trace a bitmap to clean vector paths, import and export SVG, import PNG, JPEG and WebP.</p></div>
+      </div>
+
+      <h3 class="group-title">Prepare</h3>
+      <div class="grid">
+        <div class="card"><h3>Machine profiles</h3><p>Work area, origin, limits and output format per machine, reused across projects.</p></div>
+        <div class="card"><h3>Operations</h3><p>Say per object what is cut, scored, engraved, drawn, stitched or milled, in one ordered list.</p></div>
+        <div class="card"><h3>Material tests</h3><p>Lay out a power and speed grid, mark the cell that worked and keep it as a named material.</p></div>
+        <div class="card"><h3>Generators</h3><p>Boxes with finger joints, rounded and hinged boxes, gears and QR codes as live, editable objects.</p></div>
+      </div>
+
+      <h3 class="group-title">Produce</h3>
+      <div class="grid">
+        <div class="card"><h3>Preview what runs</h3><p>See the moves, their order and the time before anything is written.</p></div>
+        <div class="card"><h3>Real output formats</h3><p>G-code, HPGL, GPGL, DXF, Design Space SVG and seven embroidery formats.</p></div>
+        <div class="card"><h3>Send to the machine</h3><p>A small connector program next to a GRBL machine takes the job over USB serial, with start, pause and stop.</p></div>
+        <div class="card"><h3>Raster engraving</h3><p>Engrave photos and gradients with seven dither modes and a preview.</p></div>
+      </div>
+
+      <h3 class="group-title">Trust</h3>
+      <div class="grid">
+        <div class="card"><h3>Local-first</h3><p>Your projects are files on your computer, readable and editable without a network connection.</p></div>
+        <div class="card"><h3>No telemetry</h3><p>No usage data about you leaves your machine by default.</p></div>
+        <div class="card"><h3>Open formats</h3><p>SVG in and out, plain G-code and standard machine formats. Free software under AGPL-3.0-or-later.</p></div>
+        <div class="card"><h3>Desktop and browser</h3><p>Built as a desktop app for Linux, Windows and macOS, plus a browser build you can try without installing anything.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title">How it works</h2>
+      <ol class="flow">
+        <li><h3>Draw</h3><p>Draw, import or trace your design once, in millimetres.</p></li>
+        <li><h3>Prepare</h3><p>Add a page for your machine, pick its profile and give each object an operation.</p></li>
+        <li><h3>Machine</h3><p>Check the preview, export the job file or send it to the machine.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="alt" aria-labelledby="road-title">
+    <div class="wrap narrow">
+      <h2 id="road-title">Where it stands</h2>
+      <p>Curvyo is in active development and not yet released as a finished product. File output for every machine family is built and tested against golden files; the laser and GRBL path has also run a real job.</p>
+      <p class="roadmap">Planned, not shipped: clipping masks, more node-editing tools, machine connection over the network, and QR studio extras.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Curvyo</strong>. One vector app to draw, prepare and produce.</p>
+    <p><a href="features.html">Features</a> &middot; <a href="docs/index.html">Documentation</a> &middot; <a href="https://github.com/curvyo/curvyo">Source code</a></p>
+    <p>Free software, AGPL-3.0-or-later. This page loads no scripts, fonts or trackers.</p>
+  </div>
+</footer>
+</body>
+</html>

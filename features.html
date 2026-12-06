@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Features - Curvyo</title>
+<meta name="description" content="What Curvyo does: draw vectors, prepare jobs and produce files for laser cutters, cutting plotters, embroidery machines and CNC mills.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="index.html">Curvyo</a>
+    <nav aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="features.html" aria-current="page">Features</a>
+      <a href="docs/index.html">Documentation</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="hero" aria-labelledby="page-title">
+    <div class="wrap narrow">
+      <p class="eyebrow">Features</p>
+      <h1 id="page-title">Everything between the idea and the machine.</h1>
+      <p class="lead">This page lists what Curvyo does today, in the order you work: draw, prepare, produce. What is only planned is on the home page in one line.</p>
+      <ul class="toc" aria-label="Areas"><li><a href="#draw">Draw</a></li><li><a href="#prepare">Prepare</a></li><li><a href="#produce">Produce</a></li><li><a href="#trust">Trust</a></li></ul>
+    </div>
+  </section>
+  <section class="feature-block" id="draw" aria-labelledby="draw-title">
+    <div class="wrap narrow">
+      <h2 id="draw-title">Draw</h2>
+      <p class="lead">A vector editor with the precision tools a maker needs, in millimetres.</p>
+      <ul class="feature-list">
+      <li data-spec="0002">Bézier pen and node editing: add, move and delete nodes, drag handles, Corner, Symmetric and Asymmetric node types, join and split paths, bend a segment by dragging it.</li>
+      <li data-spec="0110">Pen modes Bézier, Spiro, B-spline, Lines and Freehand, with editable control points and variable stroke width.</li>
+      <li data-spec="0003">Rectangle (a separate radius per corner), ellipse with arcs, polygon and star, all with live parameter handles; Object to path turns any of them into an editable path.</li>
+      <li data-spec="0016">Boolean operations: union, difference, intersection, exclusion and reverse difference, with a stacking-order rule so the same drawing always gives the same result.</li>
+      <li data-spec="0038">Offset paths outward or inward by a typed distance with round, miter or bevel corners; fracture, flatten and cut at crossings.</li>
+      <li data-spec="0062">Text with a font library: tags, favourites, a font preview and glyph table, font licence information, and fonts embedded in the project file.</li>
+      <li data-spec="0076">Single-line (stroke) fonts as live text, text on a path, and weld or bridge lettering so cut letters hold together.</li>
+      <li data-spec="0124">Linear and radial gradient fills, pattern and tiling arrays with a seeded randomiser.</li>
+      <li data-spec="0019">Select, move, scale, rotate and skew single or multiple objects with typed values; align and distribute; snapping; a grid per page; rulers; measure and dimension tools.</li>
+      <li data-spec="0050">Groups, layers, linked clones with overrides, several pages in one project.</li>
+      <li data-spec="0020">Undo and redo with a history of steps, authors and branches.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="feature-block" id="prepare" aria-labelledby="prepare-title">
+    <div class="wrap narrow">
+      <h2 id="prepare-title">Prepare</h2>
+      <p class="lead">Turn a drawing into a job, without touching the drawing.</p>
+      <ul class="feature-list">
+      <li data-spec="0024">SVG import and export, so work from Inkscape and other tools comes in and goes out.</li>
+      <li data-spec="0058">Import PNG, JPEG and WebP images, from a file, the clipboard or by drag and drop.</li>
+      <li data-spec="0025">Trace a bitmap to smooth, light vector paths, with presets, colour tracing, text recognition and masks. Find centre lines of line art.</li>
+      <li data-spec="0141">Generators: boxes with finger joints, rounded boxes whose walls bend with living-hinge slits, hinged boxes, boxes from any closed path, gears, and QR codes with styles and typed content. Results are live objects you can change later by changing the numbers.</li>
+      <li data-spec="0026">Reusable machine profiles with work area, origin, limits and output format.</li>
+      <li data-spec="0101">Operations: say per object what is cut, scored, engraved or cut out, in one ordered list; every operation always has its numbers; objects inside the work area are checked before export.</li>
+      <li data-spec="0102">Fixtures: grids, pins, clamps and slide-in boards as objects of the machine page.</li>
+      <li data-spec="0028">Material tests: a power and speed grid, picks for best, second best, fastest and deepest cell, saved as named materials per machine.</li>
+      <li data-spec="0121">Print and cut, first slice: registration marks you place yourself so a cut can follow a printed sheet.</li>
+      <li data-spec="0139">Laser cut path options such as tabs, start point, direction and lead-in.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="feature-block" id="produce" aria-labelledby="produce-title">
+    <div class="wrap narrow">
+      <h2 id="produce-title">Produce</h2>
+      <p class="lead">Four machine families, one workflow. The preview and the file come from the same moves.</p>
+      <ul class="feature-list">
+      <li data-spec="0029">Laser: a Toolpath view with run order, length and time, then a job file in GRBL G-code.</li>
+      <li data-spec="0123">Raster engraving of images and gradient-filled shapes with Threshold, Ordered, Floyd-Steinberg, Jarvis, Atkinson, Stucki and Grey modes, plus image optimisation to make a photo recognisable when engraved.</li>
+      <li data-spec="0159">Cutting plotter: a page that is your machine's cutting area, Cut and Draw operations, tools such as score and perforate, blade offset and overcut, weeding. Output for Cricut Design Space (SVG), HPGL, GPGL (Silhouette and Graphtec) and DXF (Brother ScanNCut).</li>
+      <li data-spec="0160">Embroidery: running, bean, zigzag, satin, tatami and further fills, underlays, fabrics, a stitch simulation, lettering from the font library, and reading embroidery files. Output DST, JEF, EXP, PES, VP3, XXX and U01.</li>
+      <li data-spec="0161">CNC: Profile (outside, inside, on the line), Pocket, Drill and V-carve, tabs, a tool library, tool changes, and 2.5D material simulation and a 3D view. G-code for GRBL, grblHAL, Mach3, Mach4 and LinuxCNC, with arcs.</li>
+      <li data-spec="0161">A virtual GRBL machine runs the CNC job before you own or touch a real mill and rejects what real GRBL rejects.</li>
+      <li data-spec="0064">The machine connector: a small program next to the machine that takes a job from the app over the local network and runs it on a GRBL machine over USB serial, with home, jog, frame, start, pause and stop (Send to machine).</li>
+      </ul>
+    </div>
+  </section>
+  <section class="feature-block" id="trust" aria-labelledby="trust-title">
+    <div class="wrap narrow">
+      <h2 id="trust-title">Trust</h2>
+      <p class="lead">Your work stays yours.</p>
+      <ul class="feature-list">
+      <li data-spec="R-SYS-002 0001">Local-first: a project is a single <code>.curvyo</code> file on your computer. Everything you own is readable and editable without a network connection.</li>
+      <li data-spec="0136">Autosave keeps a recovery copy and offers to restore it after a crash.</li>
+      <li data-spec="R-SYS-007">No telemetry: no usage or analytics data about you leaves your machine by default. Data leaves only for features you switch on yourself.</li>
+      <li data-spec="0096">Optional sync across your own computers, end to end encrypted, paired with a one-time code: no account and no password.</li>
+      <li data-spec="0095">Optional shared workspaces: a folder of documents shared with other makers, end to end encrypted.</li>
+      <li data-spec="0024">Open formats on the way in and out: SVG, plain G-code, HPGL, DXF and the embroidery formats listed above.</li>
+      <li data-spec="ADR-0006 0160">Free software, AGPL-3.0-or-later; third-party licences are shown in the app where required.</li>
+      <li data-spec="R-SYS-001 R-SYS-005 deploy-demo">Runs as a desktop app (Linux, Windows, macOS) and in a browser; the browser build has no device access, so machines need the desktop app or the connector.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="alt" aria-labelledby="notes-title">
+    <div class="wrap narrow">
+      <h2 id="notes-title">Honest notes</h2>
+      <p class="note">Curvyo is under active development. Output for plotters, embroidery and CNC is verified with golden files and simulators; only the laser path has run real jobs so far. Names of other products appear only to say which file or machine format Curvyo writes.</p>
+      <div class="actions"><a class="btn" href="docs/index.html">Read the documentation</a><a class="btn secondary" href="index.html">Back to home</a></div>
+    </div>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Curvyo</strong>. One vector app to draw, prepare and produce.</p>
+    <p><a href="index.html">Home</a> &middot; <a href="docs/index.html">Documentation</a> &middot; <a href="https://github.com/curvyo/curvyo">Source code</a></p>
+    <p>Free software, AGPL-3.0-or-later. This page loads no scripts, fonts or trackers.</p>
+  </div>
+</footer>
+</body>
+</html>
