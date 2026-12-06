@@ -1,0 +1,9 @@
+Snapshot of the docs/ folder of the Curvyo product repository.
+commit: 7463fbcf00f196ae737486a10bc4a5db815481ed
+ref: origin/main
+commit date: 2026-12-06
+also copied: README.md as docs/product-readme.md
+not copied: docs/design-drafts (raw design work files)
+withheld (absolute home paths or secret-like content):
+  docs/adr/0013-rename-to-curvyo-inventory.md
+  docs/adr/0013-rename-to-curvyo.md

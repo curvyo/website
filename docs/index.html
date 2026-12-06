@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation - Curvyo</title>
+<meta name="description" content="Curvyo documentation: guides, architecture decisions, requirements, design system, playbooks, runbooks and reference.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="../index.html">Curvyo</a>
+    <nav aria-label="Main">
+      <a href="../index.html">Home</a>
+      <a href="../features.html">Features</a>
+      <a href="index.html" aria-current="page">Documentation</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap narrow">
+    <h1>Documentation</h1>
+    <p class="lead">The documents of the Curvyo product repository, as plain Markdown files. Open one to read it.</p>
+    <p class="note">This is a snapshot of the product repository's <code>docs/</code> folder at commit <code>7463fbcf0</code>.
+      The script <code>tools/sync-docs.sh</code> in this site repository copies it again from a product checkout and records the source in <a href="SOURCE.txt">SOURCE.txt</a>.
+      Links inside the documents that point to files outside <code>docs/</code> (for example <code>specs/</code>) lead nowhere here.</p>
+    <section class="doc-group" aria-labelledby="guides">
+      <h2 id="guides">Guides <span class="count">9</span></h2>
+      <p>How we build, test and run Curvyo.</p>
+      <ul class="doc-list">
+        <li><a href="guides/build-performance.md">Build performance: measurements, causes, measures</a> <span class="path">guides/build-performance.md</span></li>
+        <li><a href="guides/connector-serial-linux.md">The connector&#x27;s serial port on Linux</a> <span class="path">guides/connector-serial-linux.md</span></li>
+        <li><a href="guides/connector-service-linux.md">The connector as a service on Linux</a> <span class="path">guides/connector-service-linux.md</span></li>
+        <li><a href="guides/editor-performance.md">Editor performance on a large project</a> <span class="path">guides/editor-performance.md</span></li>
+        <li><a href="guides/git-workflow.md">Git workflow: linear history and stacked PRs</a> <span class="path">guides/git-workflow.md</span></li>
+        <li><a href="guides/pcg32.md">PCG32: the generator of the tiling variance</a> <span class="path">guides/pcg32.md</span></li>
+        <li><a href="guides/rust-workspace-blueprint.md">Rust multi-crate workspace starter guide</a> <span class="path">guides/rust-workspace-blueprint.md</span></li>
+        <li><a href="guides/sync-server.md">Running curvyo-sync-server on a local VM</a> <span class="path">guides/sync-server.md</span></li>
+        <li><a href="guides/test-suite.md">Test suite: classes, the pull-request gate, the nightly run</a> <span class="path">guides/test-suite.md</span></li>
+      </ul>
+    </section>
+    <section class="doc-group" aria-labelledby="architecture-decisions-adrs">
+      <h2 id="architecture-decisions-adrs">Architecture decisions (ADRs) <span class="count">110</span></h2>
+      <p>Every decision with its context and consequences. Start with the index.</p>
+      <ul class="doc-list">
+        <li><a href="adr/index.md">Architecture Decision Records</a> <span class="path">adr/index.md</span></li>
+        <li><a href="adr/0001-ui-framework-and-canvas-rendering.md">ADR 0001: UI framework and canvas rendering</a> <span class="path">adr/0001-ui-framework-and-canvas-rendering.md</span></li>
+        <li><a href="adr/0002-document-model-units-and-svg-round-trip.md">ADR 0002: Internal document model, units and SVG round-trip</a> <span class="path">adr/0002-document-model-units-and-svg-round-trip.md</span></li>
+        <li><a href="adr/0003-geometry-kernel-booleans-offsetting-vcarving.md">ADR 0003: Geometry kernel, boolean operations, offsetting and V-carving</a> <span class="path">adr/0003-geometry-kernel-booleans-offsetting-vcarving.md</span></li>
+        <li><a href="adr/0004-persistence-and-cross-machine-sync.md">ADR 0004: Persistence, collaboration and cross-machine sync</a> <span class="path">adr/0004-persistence-and-cross-machine-sync.md</span></li>
+        <li><a href="adr/0005-extension-and-plugin-model.md">ADR 0005: Extension and plugin model</a> <span class="path">adr/0005-extension-and-plugin-model.md</span></li>
+        <li><a href="adr/0006-license.md">ADR 0006: License</a> <span class="path">adr/0006-license.md</span></li>
+        <li><a href="adr/0007-asset-library-connector-and-credential-storage.md">ADR 0007: External asset-library connector and credential storage</a> <span class="path">adr/0007-asset-library-connector-and-credential-storage.md</span></li>
+        <li><a href="adr/0008-end-to-end-encryption-of-sync-and-collaboration.md">ADR 0008: End-to-end encryption of sync and collaboration</a> <span class="path">adr/0008-end-to-end-encryption-of-sync-and-collaboration.md</span></li>
+        <li><a href="adr/0009-concurrent-editing-semantics.md">ADR 0009: Concurrent editing semantics — undo, ephemeral state and merge granularity</a> <span class="path">adr/0009-concurrent-editing-semantics.md</span></li>
+        <li><a href="adr/0010-document-keyring-admins-and-revocation.md">ADR 0010: Document keyring — participants, admins and key revocation</a> <span class="path">adr/0010-document-keyring-admins-and-revocation.md</span></li>
+        <li><a href="adr/0011-workspace-and-crate-layout.md">ADR 0011: Workspace and crate layout</a> <span class="path">adr/0011-workspace-and-crate-layout.md</span></li>
+        <li><a href="adr/0012-pages-in-the-document-model.md">ADR 0012: Pages in the document model</a> <span class="path">adr/0012-pages-in-the-document-model.md</span></li>
+        <li><a href="adr/0014-history-undo-and-branches.md">ADR 0014: History, undo and branches over the operation log</a> <span class="path">adr/0014-history-undo-and-branches.md</span></li>
+        <li><a href="adr/0015-node-references-and-ancestor-resolved-state.md">ADR 0015: Node references and ancestor-resolved node state</a> <span class="path">adr/0015-node-references-and-ancestor-resolved-state.md</span></li>
+        <li><a href="adr/0016-clone-overrides.md">ADR 0016: Clone overrides</a> <span class="path">adr/0016-clone-overrides.md</span></li>
+        <li><a href="adr/0017-image-nodes-and-embedded-assets.md">ADR 0017: Image nodes, embedded assets and bitmap decoding</a> <span class="path">adr/0017-image-nodes-and-embedded-assets.md</span></li>
+        <li><a href="adr/0018-svg-import-crate-parser-and-limits.md">ADR 0018: SVG import and export crate, parser and limits</a> <span class="path">adr/0018-svg-import-crate-parser-and-limits.md</span></li>
+        <li><a href="adr/0019-document-template-and-guide-paths.md">ADR 0019: Document template and guide paths</a> <span class="path">adr/0019-document-template-and-guide-paths.md</span></li>
+        <li><a href="adr/0020-text-nodes-text-engine-and-font-sources.md">ADR 0020: Text nodes, the text engine and font sources</a> <span class="path">adr/0020-text-nodes-text-engine-and-font-sources.md</span></li>
+        <li><a href="adr/0021-per-character-values-on-a-text.md">ADR 0021: Per-character values on a text</a> <span class="path">adr/0021-per-character-values-on-a-text.md</span></li>
+        <li><a href="adr/0022-texts-on-carriers-and-text-clones.md">ADR 0022: Texts on carriers and text clones</a> <span class="path">adr/0022-texts-on-carriers-and-text-clones.md</span></li>
+        <li><a href="adr/0023-raster-trace-crate-pipeline-and-worker.md">ADR 0023: Raster trace crate, pipeline and background job</a> <span class="path">adr/0023-raster-trace-crate-pipeline-and-worker.md</span></li>
+        <li><a href="adr/0024-spatial-pages.md">ADR 0024: Spatial pages in one document plane</a> <span class="path">adr/0024-spatial-pages.md</span></li>
+        <li><a href="adr/0025-sketch-core-and-solver.md">ADR 0025: Sketch core and solver boundary</a> <span class="path">adr/0025-sketch-core-and-solver.md</span></li>
+        <li><a href="adr/0026-parametric-sketch-nodes-and-workbench.md">ADR 0026: Parametric sketch nodes and workbench state</a> <span class="path">adr/0026-parametric-sketch-nodes-and-workbench.md</span></li>
+        <li><a href="adr/0027-linked-dimension-objects.md">ADR 0027: Linked dimension objects</a> <span class="path">adr/0027-linked-dimension-objects.md</span></li>
+        <li><a href="adr/0028-ocr-text-in-trace.md">ADR 0028: Offline text recognition in Trace (crate, runtime and model weights)</a> <span class="path">adr/0028-ocr-text-in-trace.md</span></li>
+        <li><a href="adr/0029-live-pattern-fill.md">ADR 0029: Live pattern fill</a> <span class="path">adr/0029-live-pattern-fill.md</span></li>
+        <li><a href="adr/0030-stored-tiling-nodes.md">ADR 0030: Stored tiling nodes</a> <span class="path">adr/0030-stored-tiling-nodes.md</span></li>
+        <li><a href="adr/0031-sync-engine-relay-protocol-and-transport.md">ADR 0031: Sync engine, relay protocol and transport for cooperative editing</a> <span class="path">adr/0031-sync-engine-relay-protocol-and-transport.md</span></li>
+        <li><a href="adr/0032-workbench-model-and-registry.md">ADR 0032: Workbench model and registry</a> <span class="path">adr/0032-workbench-model-and-registry.md</span></li>
+        <li><a href="adr/0033-manufacturing-data-in-the-project-file.md">ADR 0033: Manufacturing data in the project file</a> <span class="path">adr/0033-manufacturing-data-in-the-project-file.md</span></li>
+        <li><a href="adr/0034-extension-contract-compiled-in.md">ADR 0034: Extension contract, compiled-in route</a> <span class="path">adr/0034-extension-contract-compiled-in.md</span></li>
+        <li><a href="adr/0035-machine-connector-protocol.md">ADR 0035: Machine connector protocol</a> <span class="path">adr/0035-machine-connector-protocol.md</span></li>
+        <li><a href="adr/0036-variable-width-strokes.md">ADR 0036: Variable-width strokes</a> <span class="path">adr/0036-variable-width-strokes.md</span></li>
+        <li><a href="adr/0037-shared-workspace-list-rooms-and-keys.md">ADR 0037: Workspace on disk, shared workspace list, one sealed room per workspace</a> <span class="path">adr/0037-shared-workspace-list-rooms-and-keys.md</span></li>
+        <li><a href="adr/0038-machine-profile-records.md">ADR 0038: Machine profile records in the per-user data directory</a> <span class="path">adr/0038-machine-profile-records.md</span></li>
+        <li><a href="adr/0039-machine-profile-copy-in-the-project-file.md">ADR 0039: Machine profile copy in the project file</a> <span class="path">adr/0039-machine-profile-copy-in-the-project-file.md</span></li>
+        <li><a href="adr/0040-own-devices-pairing-and-device-group.md">ADR 0040: Own-devices sync: device group room, pairing by code, admission by reconciliation</a> <span class="path">adr/0040-own-devices-pairing-and-device-group.md</span></li>
+        <li><a href="adr/0041-membership-lifecycle.md">ADR 0041: Membership lifecycle: roles, leave, add back, the return check, verified join</a> <span class="path">adr/0041-membership-lifecycle.md</span></li>
+        <li><a href="adr/0042-page-kinds.md">ADR 0042: Page kinds, output pages in the plane, and the workbench of the active page</a> <span class="path">adr/0042-page-kinds.md</span></li>
+        <li><a href="adr/0043-sketch-pages-content-by-ownership.md">ADR 0043: Sketch pages: content by ownership, a fixed sketch, Convert and Delete</a> <span class="path">adr/0043-sketch-pages-content-by-ownership.md</span></li>
+        <li><a href="adr/0044-workspace-only-unit-of-sharing.md">ADR 0044: The workspace is the only unit of sharing</a> <span class="path">adr/0044-workspace-only-unit-of-sharing.md</span></li>
+        <li><a href="adr/0045-clones-of-groups-texts-images-and-movable-placed-pages.md">ADR 0045: Clones of groups, texts and images, and movable placed pages</a> <span class="path">adr/0045-clones-of-groups-texts-images-and-movable-placed-pages.md</span></li>
+        <li><a href="adr/0046-laser-operations-record.md">ADR 0046: Laser operations record: operation nodes under the manufacturing, assignments keyed by node id or path, run order in the laser core</a> <span class="path">adr/0046-laser-operations-record.md</span></li>
+        <li><a href="adr/0047-document-fonts.md">ADR 0047: Document fonts</a> <span class="path">adr/0047-document-fonts.md</span></li>
+        <li><a href="adr/0048-vectrace-crate.md">ADR 0048: `vectrace`, one trace library crate</a> <span class="path">adr/0048-vectrace-crate.md</span></li>
+        <li><a href="adr/0049-laser-fixtures-in-the-project-file.md">ADR 0049: Laser fixtures in the project file: five kinds, slots as child nodes, an active register, format 40</a> <span class="path">adr/0049-laser-fixtures-in-the-project-file.md</span></li>
+        <li><a href="adr/0050-laser-fixture-set-in-machine-profile.md">ADR 0050: Laser fixture set in the machine profile record: record format 2, copied into each page</a> <span class="path">adr/0050-laser-fixture-set-in-machine-profile.md</span></li>
+        <li><a href="adr/0051-page-auto-layout-and-ownership-by-centre.md">ADR 0051: Page auto-layout on a size change, a drop or a delete, and object ownership by centre</a> <span class="path">adr/0051-page-auto-layout-and-ownership-by-centre.md</span></li>
+        <li><a href="adr/0052-laser-fixture-jobs-in-the-project-file.md">ADR 0052: Laser fixture jobs in the project file and the profile record: job nodes under their fixture, part keys, format 41, record format 3</a> <span class="path">adr/0052-laser-fixture-jobs-in-the-project-file.md</span></li>
+        <li><a href="adr/0053-editable-curves-and-width-profiles.md">ADR 0053: Editable curves and width profiles</a> <span class="path">adr/0053-editable-curves-and-width-profiles.md</span></li>
+        <li><a href="adr/0054-laser-settings-and-test-grids-in-the-project-file.md">ADR 0054: Laser settings and test grids in the project file: one atomic settings register per operation, a material link with stored numbers and own overrides, a test grid as a tagged group with one grid row, format 43</a> <span class="path">adr/0054-laser-settings-and-test-grids-in-the-project-file.md</span></li>
+        <li><a href="adr/0055-material-records.md">ADR 0055: Material records in the per-user data directory: one JSON file per material, tied to a machine profile id, with its test history inside, edits as undo steps of the open project, model in `curvyo-laser-core`</a> <span class="path">adr/0055-material-records.md</span></li>
+        <li><a href="adr/0056-laser-operation-tools-in-the-project-file.md">ADR 0056: Laser operation tools in the project file: group assignment with existing keys, clone-member keys read as legacy, Interval in `op_settings`, operation-only settings in `op_options`, a motorised Z axis in the profile, format 44, profile record format 4</a> <span class="path">adr/0056-laser-operation-tools-in-the-project-file.md</span></li>
+        <li><a href="adr/0057-test-grid-object-with-derived-operations.md">ADR 0057: Test grid object in the project file: one tagged group with a test id, resolved into ordinary derived operations, a Lasered register, format 46</a> <span class="path">adr/0057-test-grid-object-with-derived-operations.md</span></li>
+        <li><a href="adr/0058-material-records-shared-across-lasers.md">ADR 0058: Material records format 2: one material for all lasers with sets per laser, tests by 5-character id with note and one photo file, retired ids, format-1 read path</a> <span class="path">adr/0058-material-records-shared-across-lasers.md</span></li>
+        <li><a href="adr/0059-fixture-sets-job-fixtures-and-pins-in-the-project-file.md">ADR 0059: Fixture sets, job fixtures and pins in the project file: set nodes with an On-this-page register, job fixtures beside them with a lock, the pin kind and pin and screw grids, two fixed jobs per pin or screw, format 47</a> <span class="path">adr/0059-fixture-sets-job-fixtures-and-pins-in-the-project-file.md</span></li>
+        <li><a href="adr/0060-fixture-sets-in-the-machine-profile-record.md">ADR 0060: Fixture sets in the machine profile record: named `fixture_sets`, pins and grids, role jobs, record format 5</a> <span class="path">adr/0060-fixture-sets-in-the-machine-profile-record.md</span></li>
+        <li><a href="adr/0061-image-trace-mask-in-the-project-file.md">ADR 0061: Image trace mask in the project file: parts, regions and part settings as keyed registers on the image node, in the image&#x27;s unit square, format 45</a> <span class="path">adr/0061-image-trace-mask-in-the-project-file.md</span></li>
+        <li><a href="adr/0062-synced-per-user-libraries.md">ADR 0062: Synced per-user libraries: one library stream in the device group room</a> <span class="path">adr/0062-synced-per-user-libraries.md</span></li>
+        <li><a href="adr/0063-centre-lines.md">ADR 0063: Centre lines of filled shapes: a CDT medial axis in `geometry-core`</a> <span class="path">adr/0063-centre-lines.md</span></li>
+        <li><a href="adr/0064-laser-job-builder-and-output-writers.md">ADR 0064: Laser job builder, gate and output writers in `curvyo-laser-core`: one format-neutral move list for the file, the preview and the estimate; one writer module per output format, GRBL first</a> <span class="path">adr/0064-laser-job-builder-and-output-writers.md</span></li>
+        <li><a href="adr/0065-laser-output-settings-and-air-assist.md">ADR 0065: Laser output settings in the project file and Air assist and output format in the machine profile: two page registers, `mfg_profile.air_assist` and `.output_format`, format 48, profile record format 6</a> <span class="path">adr/0065-laser-output-settings-and-air-assist.md</span></li>
+        <li><a href="adr/0066-gradient-fill-in-the-document-model.md">ADR 0066: Gradient fill in the document model: `fill_paint = &quot;gradient&quot;`, the registers `fill_gradient` and `fill_gradient_stops`, box-fraction geometry, one evaluation in `curvyo-document-core`, format next free at merge</a> <span class="path">adr/0066-gradient-fill-in-the-document-model.md</span></li>
+        <li><a href="adr/0067-gradient-drawing-and-svg-gradients.md">ADR 0067: Gradient drawing and SVG gradients: per-vertex gradient coordinates and one stop table in the artwork pipeline, grey stops on laser pages, `linearGradient` and `radialGradient` in `curvyo-svg-core`</a> <span class="path">adr/0067-gradient-drawing-and-svg-gradients.md</span></li>
+        <li><a href="adr/0068-raster-dot-values-and-dithering.md">ADR 0068: Raster dot values and dithering in `curvyo-laser-core`: the dot grid on the hatch lines, a grey pyramid per image, one tone table, seven integer modes, a `laser-core → image-core` edge</a> <span class="path">adr/0068-raster-dot-values-and-dithering.md</span></li>
+        <li><a href="adr/0069-raster-rows-output-and-settings.md">ADR 0069: Raster rows in the laser job, GRBL output, preview, checks and stored settings: sweeps in the move list, seven `op_options` keys, an Image operation kind with its own material set, `dither` in the test grid recipe, format next free at merge</a> <span class="path">adr/0069-raster-rows-output-and-settings.md</span></li>
+        <li><a href="adr/0070-connector-through-the-relay.md">ADR 0070: Reaching a machine connector through the relay</a> <span class="path">adr/0070-connector-through-the-relay.md</span></li>
+        <li><a href="adr/0071-connector-api-ctl-and-maintenance-mode.md">ADR 0071: Connector management API, `curvyoctl` and maintenance mode</a> <span class="path">adr/0071-connector-api-ctl-and-maintenance-mode.md</span></li>
+        <li><a href="adr/0072-image-adjustments-on-the-image-object.md">ADR 0072: Image adjustments on the image object: three registers, own adjustments on a clone, the crop as the visible part, one format number per slice</a> <span class="path">adr/0072-image-adjustments-on-the-image-object.md</span></li>
+        <li><a href="adr/0073-image-adjustment-pipeline-and-presets.md">ADR 0073: The image adjustment pipeline and the presets: integer pixel steps in `curvyo-image-core`, presets and Strength in `curvyo-laser-core`, one adjusted image per picture and Interval</a> <span class="path">adr/0073-image-adjustment-pipeline-and-presets.md</span></li>
+        <li><a href="adr/0074-halftone-dots-and-line-screen-dither-modes.md">ADR 0074: Two screen dither modes, Halftone dots and Line screen: an integer threshold per dot from a rotated cell of the item</a> <span class="path">adr/0074-halftone-dots-and-line-screen-dither-modes.md</span></li>
+        <li><a href="adr/0075-on-device-image-models-runtime-and-crate.md">ADR 0075: On-device image models: `rten` in a new crate `curvyo-imageai-core`, three permissive models, the stored result as the source of truth</a> <span class="path">adr/0075-on-device-image-models-runtime-and-crate.md</span></li>
+        <li><a href="adr/0076-model-download-host-and-the-one-network-use.md">ADR 0076: The model download: on demand from a Curvyo origin behind a CDN, a pinned manifest in the app, a device cache, and the one network use of the app</a> <span class="path">adr/0076-model-download-host-and-the-one-network-use.md</span></li>
+        <li><a href="adr/0077-derived-image-assets-in-the-project-file.md">ADR 0077: Stored AI results as derived PNG assets in the project file: `assets/derived/`, the result record on the step, input hash, limits and pruning at save</a> <span class="path">adr/0077-derived-image-assets-in-the-project-file.md</span></li>
+        <li><a href="adr/0078-ai-tiles-on-a-pool-of-separate-wasm-workers.md">ADR 0078: AI tiles on a pool of separate wasm workers, no shared memory and no cross-origin isolation</a> <span class="path">adr/0078-ai-tiles-on-a-pool-of-separate-wasm-workers.md</span></li>
+        <li><a href="adr/0079-recovery-copies.md">ADR 0079: Recovery copies: a worker replica writes an asset-less container plus assets once each, into the local app data folder, keyed and locked per session</a> <span class="path">adr/0079-recovery-copies.md</span></li>
+        <li><a href="adr/0080-generated-objects-extension-trait-and-parametric-instances.md">ADR 0080: Generated objects, the `Extension` trait and one parametric-instance mechanism</a> <span class="path">adr/0080-generated-objects-extension-trait-and-parametric-instances.md</span></li>
+        <li><a href="adr/0081-print-and-cut-registration-marks-and-fit.md">ADR 0081: Print and cut: registration marks as a leaf kind, measures on the placement, and a least-squares similarity fit in `curvyo-geometry-core`</a> <span class="path">adr/0081-print-and-cut-registration-marks-and-fit.md</span></li>
+        <li><a href="adr/0082-generator-plate-joints-corner-rule-and-rounded-box.md">ADR 0082: Shared plate joints in the generators, the corner rule and the rounded box</a> <span class="path">adr/0082-generator-plate-joints-corner-rule-and-rounded-box.md</span></li>
+        <li><a href="adr/0083-box-from-a-closed-path.md">ADR 0083: A box from any closed path</a> <span class="path">adr/0083-box-from-a-closed-path.md</span></li>
+        <li><a href="adr/0084-document-library-index-read-only-sources-and-copy-import.md">ADR 0084: Document library: page summaries in the container, a per-user index, read-only sources and copy import with a Came from record</a> <span class="path">adr/0084-document-library-index-read-only-sources-and-copy-import.md</span></li>
+        <li><a href="adr/0085-online-template-sources-read-only.md">ADR 0085: Online template sources: a Git catalogue as files over HTTPS and an Iconify-compatible API, read only, fetched by the desktop host on demand</a> <span class="path">adr/0085-online-template-sources-read-only.md</span></li>
+        <li><a href="adr/0086-library-browser-items-matcher-and-icon-tiles.md">ADR 0086: Library browser: one item list in the page, a word-dictionary fuzzy matcher in `curvyo-library-core`, icon tiles as images, and a fourth kind of the one side pane</a> <span class="path">adr/0086-library-browser-items-matcher-and-icon-tiles.md</span></li>
+        <li><a href="adr/0087-library-search-keywords-data-file-and-related-words.md">ADR 0087: Library search keywords: a generated gzip data file fetched by the page on the first search, and one-hop related words in the matcher</a> <span class="path">adr/0087-library-search-keywords-data-file-and-related-words.md</span></li>
+        <li><a href="adr/0088-library-into-slots-fit-filled-and-one-step-put.md">ADR 0088: Library into slots: the fit in `curvyo-laser-core`, &quot;filled&quot; computed from the members, and a copy put into a slot as one step</a> <span class="path">adr/0088-library-into-slots-fit-filled-and-one-step-put.md</span></li>
+        <li><a href="adr/0089-generator-joint-options-tabs-on-the-curve-and-joint-layout.md">ADR 0089: Generator joint options: tabs on the curve and joint layout</a> <span class="path">adr/0089-generator-joint-options-tabs-on-the-curve-and-joint-layout.md</span></li>
+        <li><a href="adr/0090-git-catalogue-access-token-in-the-os-key-store.md">ADR 0090: Git catalogue access token: kept in the operating system&#x27;s key store by `curvyo-storage-io`, sent as a Bearer header only to the catalogue&#x27;s own origin</a> <span class="path">adr/0090-git-catalogue-access-token-in-the-os-key-store.md</span></li>
+        <li><a href="adr/0091-qr-and-barcode-codes-extension.md">ADR 0091: Codes extension: QR codes as generated objects, encoder and decoder crates, traced outlines and the clear-area budget</a> <span class="path">adr/0091-qr-and-barcode-codes-extension.md</span></li>
+        <li><a href="adr/0092-codes-slice-2-1d-barcodes-symbology-switch-and-human-readable-text.md">ADR 0092: Codes slice 2: 1D barcodes, the Symbology switch, glyph tables for the human-readable text, free resize and the code&#x27;s host contract</a> <span class="path">adr/0092-codes-slice-2-1d-barcodes-symbology-switch-and-human-readable-text.md</span></li>
+        <li><a href="adr/0093-material-test-picks-and-round-engrave-cells.md">ADR 0093: Material test picks: four pick kinds on the test and in the material, the pick kind in the operation&#x27;s material link, round Engrave cells; material record format 5, project format next free</a> <span class="path">adr/0093-material-test-picks-and-round-engrave-cells.md</span></li>
+        <li><a href="adr/0094-native-pen-input-on-linux-through-gdk-events-of-the-webview.md">ADR 0094: Native pen input on Linux: `curvyo-app` reads GDK events of the webview widget and sends per-frame sample batches over a Tauri channel</a> <span class="path">adr/0094-native-pen-input-on-linux-through-gdk-events-of-the-webview.md</span></li>
+        <li><a href="adr/0095-pencil-stroke-pipeline-pen-samples-to-a-fitted-centre-line-with-a-width-profile.md">ADR 0095: Pencil stroke pipeline: per-frame pen sample batches into the session, a Pencil tool of its own, one kurbo-based fitter shared with centre lines, pressure to a width profile in `curvyo-ui-core`, a hollow outline preview while drawing</a> <span class="path">adr/0095-pencil-stroke-pipeline-pen-samples-to-a-fitted-centre-line-with-a-width-profile.md</span></li>
+        <li><a href="adr/0096-pen-window-a-second-webview-with-its-own-session-kept-equal-through-a-local-bridge.md">ADR 0096: Pen window: a second Tauri webview with its own wasm session, kept equal to the main window through a local update bridge in `curvyo-app`; the main window owns the file</a> <span class="path">adr/0096-pen-window-a-second-webview-with-its-own-session-kept-equal-through-a-local-bridge.md</span></li>
+        <li><a href="adr/0097-cutting-plotter-embroidery-and-cnc-families.md">ADR 0097: Second, third and fourth machine family: cutting plotter, embroidery and CNC crates, shared records in `curvyo-library-core`, the Ink/Stitch port as a GPL-3 crate, device I/O and the build order</a> <span class="path">adr/0097-cutting-plotter-embroidery-and-cnc-families.md</span></li>
+        <li><a href="adr/0098-one-output-page-for-every-machine-family.md">ADR 0098: One output page for every machine family: page size anchored at the export origin, panel tabs per process, shared output views, the Machines tab, machine follow on local edits only, and capability-gated operation settings</a> <span class="path">adr/0098-one-output-page-for-every-machine-family.md</span></li>
+        <li><a href="adr/0099-font-licences-for-shipped-and-added-fonts.md">ADR 0099: Font licences: which fonts Curvyo ships, and which a maker can add</a> <span class="path">adr/0099-font-licences-for-shipped-and-added-fonts.md</span></li>
+        <li><a href="adr/0100-stitch-font-catalogue-converter-crate-and-fork.md">ADR 0100: Stitch font catalogue: a converter crate in the workspace and Curvyo&#x27;s fork as a Git catalogue</a> <span class="path">adr/0100-stitch-font-catalogue-converter-crate-and-fork.md</span></li>
+        <li><a href="adr/0101-deletable-built-in-machines-as-a-synced-hidden-set.md">ADR 0101: Deletable built-in machines: a synced set of hidden built-in ids</a> <span class="path">adr/0101-deletable-built-in-machines-as-a-synced-hidden-set.md</span></li>
+        <li><a href="adr/0105-generator-presets-as-a-synced-per-user-library-kind.md">ADR 0105: Generator presets: a fourth per-user library kind, a record per preset, synced only when its toggle is on</a> <span class="path">adr/0105-generator-presets-as-a-synced-per-user-library-kind.md</span></li>
+        <li><a href="adr/0106-hinged-box-generator-with-a-flat-living-hinge-in-the-lid.md">ADR 0106: Hinged box generator with a pin pivot or a living-hinge band</a> <span class="path">adr/0106-hinged-box-generator-with-a-flat-living-hinge-in-the-lid.md</span></li>
+        <li><a href="adr/0107-desktop-app-starts-a-local-connector.md">ADR 0107: The desktop app starts a local connector from `connector.toml`</a> <span class="path">adr/0107-desktop-app-starts-a-local-connector.md</span></li>
+        <li><a href="adr/0108-qr-content-types-typed-payload-builder-and-flat-content-keys.md">ADR 0108: QR content types: a typed payload builder in `curvyo-codes-core`, flat content keys, `content` as the encoded truth</a> <span class="path">adr/0108-qr-content-types-typed-payload-builder-and-flat-content-keys.md</span></li>
+        <li><a href="adr/0109-clip-groups-in-the-document-and-their-outputs.md">ADR 0109: Clip groups in the document and their outputs</a> <span class="path">adr/0109-clip-groups-in-the-document-and-their-outputs.md</span></li>
+        <li><a href="adr/0110-path-simplify-reduction-order-and-outline-rewrite.md">ADR 0110: Path simplify and smart reduction in `curvyo-geometry-core`, a nested removal order, and in-place outline rewrites in `curvyo-document-core`</a> <span class="path">adr/0110-path-simplify-reduction-order-and-outline-rewrite.md</span></li>
+        <li><a href="adr/0111-qr-series-one-template-with-a-data-source-and-derived-instances.md">ADR 0111: QR series: one template with a data source, instances derived in the session</a> <span class="path">adr/0111-qr-series-one-template-with-a-data-source-and-derived-instances.md</span></li>
+        <li><a href="adr/0112-connector-advertising-and-discovery-through-avahi-with-zbus.md">ADR 0112: Connector advertising and discovery on the local network through Avahi over D-Bus with `zbus`</a> <span class="path">adr/0112-connector-advertising-and-discovery-through-avahi-with-zbus.md</span></li>
+        <li><a href="adr/0113-one-in-app-clipboard-for-objects-and-nodes-with-a-marker-on-the-system-clipboard.md">ADR 0113: One in-app clipboard for objects and nodes, held per window, with a marker on the system clipboard</a> <span class="path">adr/0113-one-in-app-clipboard-for-objects-and-nodes-with-a-marker-on-the-system-clipboard.md</span></li>
+      </ul>
+    </section>
+    <section class="doc-group" aria-labelledby="requirements">
+      <h2 id="requirements">Requirements <span class="count">1</span></h2>
+      <p>What Curvyo must do, by area.</p>
+      <ul class="doc-list">
+        <li><a href="requirements.md">System requirements</a> <span class="path">requirements.md</span></li>
+      </ul>
+    </section>
+    <section class="doc-group" aria-labelledby="design-system">
+      <h2 id="design-system">Design system <span class="count">2</span></h2>
+      <p>Colours, spacing, interaction rules and the catalogue of UI elements.</p>
+      <ul class="doc-list">
+        <li><a href="design-system.md">Design system</a> <span class="path">design-system.md</span></li>
+        <li><a href="ui-elements.md">UI elements</a> <span class="path">ui-elements.md</span></li>
+      </ul>
+    </section>
+    <section class="doc-group" aria-labelledby="playbooks">
+      <h2 id="playbooks">Playbooks <span class="count">7</span></h2>
+      <p>How each role works.</p>
+      <ul class="doc-list">
+        <li><a href="playbooks/architect.md">Playbook: Architect</a> <span class="path">playbooks/architect.md</span></li>
+        <li><a href="playbooks/atlas.md">Playbook: finding code with ProjectAtlas</a> <span class="path">playbooks/atlas.md</span></li>
+        <li><a href="playbooks/implementer.md">Playbook: Implementer</a> <span class="path">playbooks/implementer.md</span></li>
+        <li><a href="playbooks/product-owner.md">Playbook: Product owner</a> <span class="path">playbooks/product-owner.md</span></li>
+        <li><a href="playbooks/refactorer.md">Playbook: Refactorer</a> <span class="path">playbooks/refactorer.md</span></li>
+        <li><a href="playbooks/tester.md">Playbook: Tester</a> <span class="path">playbooks/tester.md</span></li>
+        <li><a href="playbooks/ux-engineer.md">Playbook: Ux engineer</a> <span class="path">playbooks/ux-engineer.md</span></li>
+      </ul>
+    </section>
+    <section class="doc-group" aria-labelledby="runbooks">
+      <h2 id="runbooks">Runbooks <span class="count">2</span></h2>
+      <p>Procedures and test plans.</p>
+      <ul class="doc-list">
+        <li><a href="runbooks/ai-models.md">Runbook: the AI model files and their host (`specs/0135` slice 3)</a> <span class="path">runbooks/ai-models.md</span></li>
+        <li><a href="runbooks/test-plan-2026-11-26.md">Test plan, evening of 2026-11-26</a> <span class="path">runbooks/test-plan-2026-11-26.md</span></li>
+      </ul>
+    </section>
+    <section class="doc-group" aria-labelledby="reference">
+      <h2 id="reference">Reference <span class="count">13</span></h2>
+      <p>Product notes, imports, third-party material, known debts, reviews. product-readme.md is the product README at the snapshot; its status list can be behind the feature list.</p>
+      <ul class="doc-list">
+        <li><a href="product-readme.md">Curvyo</a> <span class="path">product-readme.md</span></li>
+        <li><a href="deploy-demo.md">Browser demo on GitHub Pages</a> <span class="path">deploy-demo.md</span></li>
+        <li><a href="svg-import.md">SVG import and export: what is read, what is ignored, what is written</a> <span class="path">svg-import.md</span></li>
+        <li><a href="tracing-images.md">Tracing an image</a> <span class="path">tracing-images.md</span></li>
+        <li><a href="importing-images.md">Importing images</a> <span class="path">importing-images.md</span></li>
+        <li><a href="reference-tools.md">Reference tools</a> <span class="path">reference-tools.md</span></li>
+        <li><a href="third-party-assets.md">Third-party assets</a> <span class="path">third-party-assets.md</span></li>
+        <li><a href="technical-debt.md">Technical debt</a> <span class="path">technical-debt.md</span></li>
+        <li><a href="2026-11-06-architecture-review.md">Architecture review: separation of concerns</a> <span class="path">2026-11-06-architecture-review.md</span></li>
+        <li><a href="2026-12-06-production-gap-analysis.md">Production gap analysis, 2026-12-06</a> <span class="path">2026-12-06-production-gap-analysis.md</span></li>
+        <li><a href="spikes/loro-history-primitives.md">Spike: Loro history primitives (ADR 0014)</a> <span class="path">spikes/loro-history-primitives.md</span></li>
+        <li><a href="third-party/spiro-inner.md">spiro-inner 0.1.0</a> <span class="path">third-party/spiro-inner.md</span></li>
+        <li><a href="licenses/LGPL-2.1.txt">LGPL-2.1.txt</a> <span class="path">licenses/LGPL-2.1.txt</span></li>
+      </ul>
+    </section>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Curvyo. One vector app to draw, prepare and produce.</p>
+  </div>
+</footer>
+</body>
+</html>

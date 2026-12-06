@@ -1,0 +1,3234 @@
+# Technical debt
+
+Known problems and deliberately accepted trade-offs, each with the ADR that
+caused it and the ADR or story that would resolve it. An entry here is a
+tracked decision, not a complaint — adding one is how an accepted shortcut
+stays visible.
+
+Most entries are costs an accepted ADR chose to pay; some are shortcuts a feature slice took
+(each names its slice). An entry is removed when its resolution lands, or stays with the note that
+it is accepted for good.
+
+## The Style area of a selected clip group does not show the content's style (`0067`, UX re-check, 2026-11-30)
+
+With a clip group selected the Style area shows a solid black fill (a gradient content rectangle clipped by an unfilled ellipse) and, once the clip is a path, a Markers section the content does not have. A plain group of the same two objects shows the same, so this is the group behaviour of `0023`, not caused by clipping, but `0067` criterion 22a and ux-notes P9 ask the panel to reflect the content. **Resolution:** read the style of a clip group from its content (not the clip), a small story of its own.
+## Join and Split do not renumber the outline references of operation records (`0172` adrs N6, 2026-12-05)
+
+The `tabs.<key>` and `entry.<key>` registers of an operation (`0139` adrs L3) name a compound path's
+outline by its index. Join of two outlines of one path renumbers text carriers
+(`renumber_carried_outlines`, `path_topology.rs`) but not these references (Split to be checked), so after them an own tab or a set start point
+can name the wrong outline (or none: then it is ignored and kept). `0172` slice 3 adds a crate-private
+`renumber_outline_records` for Remove small paths. **Resolution:** Join and Split call it too (a
+`fix/` PR after `0172` slice 3 lands).
+
+## The PCG32 generator exists twice, in ui-core and in codes-core (`0170` slice 4, ADR 0108 amendment A4, 2026-12-04)
+
+`curvyo-codes-core/src/scan/noise.rs` is a copy of `curvyo-ui-core/src/tiling/pcg32.rs` (M. E. O'Neill's
+`pcg32_oneseq`, `docs/guides/pcg32.md`): a `*-core` crate may not depend on ui-core, and the noise of the scan
+conditions needs the same bytes on every platform. Both copies are checked against
+`tests/fixtures/tiling/pcg32.json`, so they cannot drift unseen. **Resolution:** one `pcg32` module in a
+core crate both depend on (a small shared crate needs an ADR), when a third user appears.
+
+## A QR series of `0170` slice 5: what is not built yet (ADR 0111, 2026-12-04)
+
+Built: the register, the derived cells, the canvas, Export SVG and Convert to paths. Not built, each a gap
+in ADR 0111 decision 10 that a later slice closes: (1) **jobs of the four machine families, print and the
+page thumbnail** still read the stored code, which for a series is its first row; so a job of a document
+with a series is refused ("A QR series cannot go into a job yet: Convert the series to paths first"), never
+written partly. (2) **Streaming:** an export expands the whole series in one path, so it is capped at the
+Convert cap (32 MB of outline, with the message naming how many codes fit); ADR 0111 asks for one instance
+at a time. (3) **Per-row Background:** Convert to paths of a series drops a code's Background part (it never
+burns). (4) **A blocked row's cell** is left empty on the canvas instead of a dashed frame with its row
+number. (5) **The Column pick list** inside a template text field is not built: a `{column}` is typed
+(the Placeholders line names them). (6) A refusal of Create clone, Booleans, Combine and Stroke to path on a
+series is silent (the command does nothing); a generated code cannot have linked clones today (a clone converts
+it to a path first), so the refusal "Unlink the clones of this code first" is a guard. **Resolution:** a
+slice of its own that streams `series::row_record` into the output consumers.
+
+## Every editing step in a very large document pays for the whole-document read (`0158` slice 4, PR #87 and #118, found 2026-11-29)
+
+In a document of 100 000 nodes every editing step costs about 335 ms in a release build, because the
+session's whole-document read (`DocumentRead::of`, the object cache of `curvyo-editor-wasm`,
+`session/object_cache.rs`) is rebuilt once per document version and walks every node of the CRDT; the step's
+`sync_context` and the next frame's `draw_list` both need it. It is on `main` since PR #87 (`0044`, the read
+cache, 2026-10-10) and PR #118 (`0050`, the step's reads, 2026-10-14), not caused by `0158`; found while
+measuring the Blob merge (`blob_merge_cpu_time`: 387 ms for the commit, of which the merge itself is about
+50 ms). **Resolution:** an incremental read that updates only the nodes a step changed (architect, a story of
+its own); until then `0158` criterion 22 bounds only what the merge adds to a plain stroke (100 ms).
+
+## The stroke shape recogniser duplicates vectrace's circle and ellipse fit (`0158` slice 5, ADR 0095 H1, 2026-11-29)
+
+`curvyo-geometry-core::stroke_shapes` (the recogniser of hand strokes) repeats about 60 lines of the
+least-squares circle fit and the moment-based ellipse fit that `vectrace` keeps private (`0088` part B,
+`fit_outline`, tuned for traces with a fixed 0.2 mm tolerance). The tolerances differ on purpose (a
+hand stroke is not a trace), but the maths is the same. **Resolution:** a public fit API in `vectrace`
+(circle and ellipse fit of a point list), taken in `stroke_shapes` when `vectrace` next gets a release
+(a fix goes to that repo, CLAUDE.md §6).
+
+## Slice 3 review should-fixes of `0158` (architect review of PR #528, 2026-11-29)
+
+Merged without the architect's review; verdict APPROVE with should-fix items, nothing must-fix:
+- §5 size: `Document::replace_stretch` (76 lines), `plan_growth` (72), `profile_splice` (76) and
+  `LiveFit::finish` (68) are over about 60 lines: split the checks from the writes.
+  `curvyo-geometry-core::stroke_fit/live.rs` has 501 lines: move `ChunkView` and the seam logic out.
+- §5 units: `SpliceSpan::New.widths` carries millimetres as bare `f64` in `(f64, f64)` and
+  `ChunkView::samples` returns the width as `Option<f64>`: use `Length`.
+- §5 doc: the module doc of `stroke_fit/runs.rs` names three things joined by "and": one sentence.
+- `LiveFit::extend(all, widths_from)` indexes `all` by earlier indices and panics on a shorter list:
+  add `# Panics` or a guard.
+
+**Resolution:** a refactor commit (behaviour-preserving, tests as the net) on the slice 4 and 5 branch
+or the next `chore/` PR, whichever comes first; not a blocker for slice 4.
+
+## No native-versus-wasm golden of stroke burns (`0166`, `adrs.md` B12, 2026-11-28)
+
+The GRBL goldens of `specs/0166` (`curvyo-laser-core/tests/burn_goldens.rs`, `burn_*.gcode`) run
+natively only. Their stroke loops come from the geometry-core kernel, which uses kurbo `hypot`
+(platform libm), so a wasm32 build can round a loop point to the other side of a µm boundary and
+write a different byte than the native golden, the exposure the Cut-out margin already has.
+**Resolution:** run `burn_goldens.rs` under `--target wasm32-unknown-unknown` in CI like
+`adjust_goldens.rs` (ADR 0073 §1). (issue: [#538](https://github.com/curvyo/curvyo/issues/538))
+
+## Release budgets that already failed on main (audit 2026-12-02, single-threaded, quiet machine)
+
+Not caused by the machine families; listed so they stay visible: `0101` 29 b (16 to 27 ms of 16),
+`0126` phase 4 frame_phase "all selected" (205 to 218 ms of 32; 44 to 48 ms of 12), `0087` 14 image
+copy (61 to 68 ms of 50), `0167` 12 and 40 (a stale `panel.contains("hinge_angle")` check, not a
+time overrun), `0144` 17 QR v40 (92 to 105 ms of 100, flaky). **Resolution:** a perf/tester pass
+per story owner; the nightly budget job shows them.
+
+## A wall-time scaling test fails under parallel load (`0016` PR 2 tester, 2026-11-30)
+
+`curvyo-document-core/tests/acceptance_0016_pr2_tester.rs::rotate_commit_cost_grows_roughly_linearly_with_the_number_of_outlines`
+compares wall times of two runs; under a parallel gate it reported "4x the outlines took 10.5x as long" and
+passed alone (0.17 s). CLAUDE.md §5 wants thread CPU time. **Resolution:** measure with the thread-CPU helper
+of `curvyo-editor-wasm/tests/cpu_time/` (or move it there); a tester pass.
+Same pattern, 2026-11-30: `curvyo-editor-wasm::acceptance_0158_slice3_tester::c10_far_part_of_the_preview_is_frozen_live_fit_batches_of_eight`
+takes 25.8 s alone and hits nextest's 90 s timeout under a parallel gate; give it a nightly profile or a smaller input.
+Also `acceptance_0158_slice5_timed_tester::s04_answer_does_not_depend_on_how_the_samples_are_batched` (27 s alone, timed out at 90 s under a parallel gate, 2026-12-01). Both now get 180 s in `.config/nextest.toml`; the input size stays a tester task.
+
+## Every editor-wasm acceptance test links its own large binary (machine families, 2026-11-29)
+
+`curvyo-editor-wasm/tests/` holds several hundred integration test files; each links the whole crate with
+its dependencies into its own debug binary, so `target/debug/deps` grew past 600 GB during the machine
+families work and filled the disk twice (linker bus errors, "No space left on device"). **Resolution:** merge
+the tester files into a few test binaries (one `tests/acceptance/main.rs` with modules), and/or
+`[profile.dev] debug = 0` for tests; a refactorer pass. Until then a long session deletes
+`target/debug/deps` and `target/debug/incremental` when `df` drops under 25 GB.
+
+## Machine families UI: review leftovers, long view functions and broken browser scripts (`0159`–`0161`, ADR 0098, 2026-11-29)
+
+**Update 2026-12-02:** the 39 old-style spots of the UX review (`docs/design-drafts/2026-11-machine-families/
+ux-review-2026-12.md`) and its P3 findings 25, 26, 29, 31, 32 and part of 28 and 30 are on the `ui/looks.ts`
+tokens and components now. What remains:
+
+- The browser scripts in `frontend/tests/browser/*.cjs` `fill()` the laser Power/Speed fields as text boxes,
+  which are Value fields now (Frage 438 A); they are not part of the gate.
+- Several view functions (`plotter_view`, `plotter_job`, `embroidery_view`, `FamilyBodyView`,
+  `MachineRowView`, `FieldView`) are over ~60 lines.
+- P3 28: the empty "Marking" lane heading stays, because `listGroups` keeps both sections with their drop slot
+  (`ux-notes.md` 4.1); leaving it out on family pages is a UX decision.
+- P3 30: the Fixture jobs header shows the count muted at the right, but its accessible name and `0103`
+  criterion 1 still say "Fixture jobs (N)"; the criterion's wording needs updating.
+- P3 33: the Fonts tag strip still grows its cells to fill each row; sizing them to their words shows the
+  strip's border-coloured ground at a row's end (the P2 23 filler), so it needs a UX look first.
+- The group captions inside family bodies (`HEADING` in `FamilyBody.tsx`, "Satin underlay" in `FabricsTab.tsx`)
+  stay 11 px muted list captions, not the 12 px `SECTION_HEADING`.
+
+**Resolution:** a UX decision on 28, 30 and 33, then a refactorer pass for the long functions.
+
+## The per-user record envelope and merge rule live in `curvyo-laser-core` (`0151` slice 3, ADR 0105, 2026-11-28)
+
+Generator presets are not laser data, yet their record reuses `record_envelope::open` and
+`library_merge::decide` from `curvyo-laser-core` (made public for it), because `curvyo-ui-core` already
+depends on laser-core and a move would widen the story PR. **Resolution:** move the envelope, `RecordMerge`
+and the newest-`modified` rule to `curvyo-document-core` beside `library_list` (a behaviour-preserving move,
+re-exported from laser-core). Trigger: a further non-laser record kind, or a refactorer pass.
+**Update 2026-11-29 (machine families, ADR 0097):** the envelope, kind dispatch and merge now live in
+`curvyo-library-core`; generator presets call it there (`curvyo-ui-core/src/preset_record.rs`). Remove this
+entry once the reviewer confirms nothing in laser-core is left of it.
+
+## A code's glyph funnel does not fail closed (`0144` slice 2, ADR 0092 review, 2026-11-27)
+
+`instance::generate` reads the glyph tables from the per-thread `GlyphRegistry` the session publishes.
+`code_glyphs::glyphs_for` answers the included sans for a face it does not hold, and a kind with a `Font`
+parameter and no table draws its code without text (only a `glyph_missing` notice). Today every writer
+publishes first, but a future writer that regenerates a code outside the selection would store wrong
+outlines under the stored `FontRef` without a refusal.
+**Resolution:** a write funnel (`plan_resize`, `plan_value`, `switch_kind`, `place`) refuses a `Font` kind
+whose named face is neither in the registry nor mapped there as missing, and the registry holds the included
+sans on every publish. Trigger: the next writer of generated objects, or slice 3.
+
+## 1D code keys in the host (`0144` slice 2, ADR 0092 review, 2026-11-27)
+
+`instance_resize::free_view` reads the keys `module_width` and `bar_height` for the live readout of a free
+resize ("Module width 0.40 mm"), so a `Resize::Free` kind without them gets no preview at all, and
+`instance_switch` treats the key `width` as derived. The gear's `GEAR` readout is the older case of the same.
+**Resolution:** the kind names its readout keys and its derived keys in the contract (for example
+`Resize::Free { x, y }` and `Param.derived`). Trigger: a second `Free` kind or a family other than codes.
+
+## Code keys of the two colours in the host (`0144` slice 4, 2026-11-27)
+
+Slice 4 adds to "1D code keys in the host": `generators/panel.rs` hides the rows `finder_colour_on`, `finder_colour`,
+`background` and `background_colour` on a laser page and names the steps "Change finder colour" and "Change background"
+from them; `instance_value.rs` starts `finder_colour` from the fill when `finder_colour_on` is switched on; the contrast line
+reads the part keys `background` and `finder`. Same remedy as there: a declared "colour group" in the manifest.
+
+## No native-versus-wasm golden of the codes (`0144` slices 1 and 2, 2026-11-27)
+
+Criterion 1 asks for equal output native and `wasm32-unknown-unknown`; the codes goldens and the glyph table
+builder run natively only. Equality rests on the code using only IEEE basic operations (ADR 0092 review 1).
+**Resolution:** run the SVG goldens of `curvyo-codes-core` and one EAN-13 with text through the wasm build,
+as for the other `*-core` goldens once a wasm test runner is in CI.
+
+## The copy kernel writes anchors more than once (`0154`, ADR 0088 decision 9, 2026-11-26)
+
+`objects::copy_subtree` (paste, duplicate, every import, the fill of `0154`) copies every register
+with `copy_map`, then rewrites the anchor ids with `renumber_anchors` and the points with
+`translate_meta`. A new object costs about 23 µs in a release build; a fill of 50 slots with a page
+of 200 objects takes about 0.40 s, so `0154` criterion 8 asserts 500 ms instead of 100 ms.
+
+**Resolution:** write each register once, with the new anchor ids and the offset applied while
+copying (behaviour-preserving, measured with `into_slot_budget.rs`); then tighten the `0154` budget.
+
+## Document library: the browser's member reads on the page's thread (`0137`, 2026-11-24)
+
+In the browser build the Library reads the members of a changed stored entry (and unpacks a file
+without `library.json`) on the page's thread, not in a Web Worker as ADR 0084 decision 10 proposes.
+A first scan of many changed documents can hold the page for that time.
+
+**Resolution:** move `WasmLibraryIndex::put` into a worker with the wasm module, as the recovery
+worker of ADR 0079 does.
+
+## Foreground mode and `--require-local-start` stay as a legacy (`0128` A28, Frage 247 A, 2026-11-20)
+
+The run flags of slices 2 and 4 (`--fake-controller`, `--serial`, `--require-local-start`,
+`--pair`) still start the connector in foreground mode, with the terminal's Enter as the start
+press. Tests and demos use them; the service never does.
+
+**Resolution:** move the tests and demos to a configuration applied with `curvyoctl`, then remove
+foreground mode and the terminal press.
+
+## The open setup window and TCP relays (`0128` A4, addendum D6, 2026-11-20)
+
+For 30 minutes after each start of an unconfigured connector, the first host on the local network
+that applies a configuration becomes its owner. The local-address check sees the TCP peer, so a
+relay on the host or the LAN (nginx `stream`, `ssh -R`, Tailscale serve, Docker's userland proxy)
+makes every peer look local.
+
+**Resolution:** accepted (ADR 0071 decision 2); the guide says to set the connector up before it is
+exposed through a proxy or tunnel. Enrolment through the relay (slice 6) may replace the window.
+
+## `jobs.log` and `admin.log` are never rotated (`0128`, addendum D9, 2026-11-20)
+
+Both logs only grow. `GetLog` reads their ends backwards, so a long log costs disk, not time.
+
+**Resolution:** a size limit with one rotated file, when a workshop shows the need.
+
+## `curvyoctl` links all of `curvyo-storage-io` for the credential store (`0128`, addendum D2, 2026-11-20)
+
+The credential store lives in `curvyo-storage-io`, which also brings the font list, zip and the
+trash: 145 crates in `curvyoctl`'s tree instead of 82 with the keychain crate alone.
+
+**Resolution:** move the credential store into a crate of its own (needs an ADR) if build time or
+binary size bites.
+
+## Test grid chips overlap the page label and the Operations toggle at the page top edge (older than `0123`, 2026-11-19)
+
+The chips of a test grid placed at the top edge of its page sit on the page label and the
+Operations toggle. Seen in the `0123` browser check; it predates that slice.
+
+**Resolution:** place the chips inside the grid's frame or move the page label and the toggle
+clear of them.
+
+## Home, End and the strip keys on the test grid bar (older than `0123`, 2026-11-19)
+
+Home and End and the strip keys (the arrow keys of a segmented strip) do not work on the test
+grid bar the way they do on the Dither strip and the other segmented pickers. Seen in the `0123`
+UX review; it predates that slice.
+
+**Resolution:** give the test grid bar the shared strip key handling.
+
+## A raster job at the dot limit is built on the main thread (`0123`, ADR 0069 §12, 2026-11-19)
+
+The sweeps of a raster job are worked in ticks of 300,000 dots on the main thread (one share per
+animation frame), and Export or the Toolpath view builds the rest at once. An item near the
+50,000,000-dot limit therefore takes about 170 ticks (a few seconds of shares) before its numbers
+settle, and pressing the Toolpath view or Export during that time blocks the frame for the whole
+remaining build (up to a few seconds in a release build). The edit frame itself stays within
+50 ms (criterion 37 d).
+
+**Resolution:** build the job in a worker (needs the session's inputs to cross the worker boundary,
+ADR 0001), or let the Toolpath view and Export wait for the ticks.
+
+## Each engraved image holds its grey pyramid beside the working image (`0123`, ADR 0068 §3, 2026-11-19)
+
+The job and the canvas now share one working image per asset (the canvas draws the copy the job
+decoded and the job takes the canvas's), and the job and the Operations view's preview share one
+grey pyramid per asset. The pyramid still adds about 1.3 bytes per pixel next to the RGBA working
+image (about 21 MB for a 16 Mpx picture), kept while the image is in an Engrave.
+
+**Resolution:** build the pyramid's first level from the decoded bytes and drop the working image
+of an image the canvas does not draw, or keep only the levels the Interval reads.
+
+## Two devices aligning one profile's sets at once can leave duplicate set copies (`0113`, ADR 0059 §10, 2026-11-16)
+
+The set mirror of a page is aligned to its profile record by uid, creating a node for each set,
+fixture or job the mirror lacks. In a shared project, two devices that align the same page before
+they have synced each create the missing nodes with their own node ids; the merge keeps both, so
+the page shows the set (or fixture) twice with the same `set_uid`. The alignment deletes a second
+node of a uid, but it runs only on a newer record; until then the duplicate stays, and a set edit
+on that page writes the mirror as it is. Development build, no compatibility promise; the
+duplicate is visible and its trash removes it.
+
+**Resolution:** derive the node ids of aligned nodes from the uid (as the format-36 migration's
+sketch page), or run the alignment after a merge that brings in set nodes.
+
+## Layout commands on 200 pages take 38 to 66 ms in a debug build (`0109`, 2026-11-11)
+
+One orientation change, drop or delete on 201 pages measured 38 to 66 ms thread CPU (cheapest of 3, debug build, developer machine);
+the first test limit of 100 ms failed on the CI runner, so the test is now a regression guard at 500 ms. The layout is O(pages^2) by
+design (ADR 0051). Look at it again if a project with hundreds of pages feels slow on a layout command; the 200-page check
+(`0059` criterion 14, a budget the implementer's plan set, not the customer) measured about 4 % slower than before 0109 (draw
+9 to 10 ms on a developer machine, cause unproven, probably the test's own set-up) and failed its 20 ms limit on the CI runner in
+four of five runs, so its switch and draw limits are now regression guards at 50 ms.
+
+## Concurrent page size changes, drops or deletes can merge into overlapping pages (`0109`, 2026-11-10)
+
+ADR 0051 runs the page auto-layout only inside a local size command, drop or delete; reads, opens
+and merges never write. Two devices that change the size of pages, drop or delete pages
+concurrently each
+move their own neighbours, and the per-page frame registers merge last-writer-wins, so the merged
+plane can hold overlapping pages or a page moved twice. It converges and loses nothing; the overlap
+stays until the maker drags it apart (a size change, a drop and a delete never separate pages
+that overlapped before, ADR 0051 §2, §3, §3a).
+
+**Resolution:** a "tidy pages" command, or a layout pass in the sharing story's merge-residue
+handling (ADR 0015 Consequences), when a story asks for it.
+
+## A live-shared document keeps a second copy of its log for checking updates (`0110`, 2026-11-11)
+
+To keep a newer-format or malformed update out of the live document, `import_updates_checked`
+(`curvyo-document-core/src/history/updates.rs`) imports each remote update into a trial copy of the
+log first and checks it there. The copy is made once (when the document is attached to a live link,
+or at the first import) and kept: it catches up with the local changes since the last import and
+takes the same bytes as the document, so a check costs the update plus one walk of the objects
+tree (the open-file validation, as before this story). A refused update drops the copy; the next
+import forks again. Release, 1,000 objects: one remote edit at frame start 3.6 ms (main 3.1 ms);
+the fork itself (about 5 ms with the warm-up walk) happens when the link is attached. The copy
+doubles the log's memory for a live-shared document. Opening a file (`Document::open`) still
+exports the whole oplog as JSON once to check the format registers.
+
+**Resolution:** check the update's own changes without a copy (decode the update's change
+metadata) and validate only the objects the update touches; measure with
+`frame_start_budget_for_one_remote_edit_in_1000_objects` first.
+
+## The variable-width and Spiro wasm budgets are not checked in CI (`0110`, 2026-11-11)
+
+ADR 0053's amendment sets ≤ 4 ms in wasm for the typical variable-width outline and ≤ 16 ms for a
+200-node freehand path, and the Spiro solves are budgeted at 4 ms; the budget tests
+(`variable_stroke_cpu_budget.rs`, `spiro_cpu_budget.rs`) measure the native release build only. The
+wasm figures were not measured in CI; a regression that only the wasm build shows (no SIMD, a
+slower `f64` path) would go unnoticed.
+
+**Resolution:** run the two budget tests under `wasm-bindgen-test-runner` in the nightly job,
+measuring CPU time there (Node's `process.cpuUsage`), with the wasm limits.
+
+## Stored Spiro curves depend on the solver version, which the format does not record (`0115`, 2026-11-12)
+
+A Spiro path stores only its controls; the curve is derived by the solver. `0115` changed the solver
+from G4 to G2 (customer SPIRO-G2 A, an exception to `0110` criterion 8), and nothing in the file says
+which solver drew a path. A format-42 file opened on a `0110` build draws the G4 curve for the same
+controls without warning, and a width profile slides with the shape. Live peers cannot diverge today
+because documents with editable curves are not shared (ADR 0053, "Compatibility with older sync
+peers"). ADR 0053 no longer claims a solver version in the cache key (the cache is in-process). The
+rework of 2026-11-12 (ten fixed Newton steps, the last one drawn, no G4 fallback) changed the curve
+of controls whose iteration does not converge a second time, still without a format change.
+
+**Resolution:** before the share block is lifted, peers must agree on the solver version (capability
+protocol) or the version is stored per path; the next change of the Spiro solver needs the same.
+
+## Spiro G2 has no wasm test (`0115`, 2026-11-12)
+
+`spiro_g2_reference_0115.rs` runs on native only (the wasm build of `curvyo-geometry-core` runs the
+golden test only). The SVG export of Spiro paths has a golden since the tester's review
+(`curvyo-editor-wasm/tests/spiro_0115.rs`).
+
+**Resolution:** run the G2 property tests under `wasm-bindgen-test-runner` with the nightly budget
+tests.
+
+## No native-versus-wasm golden of the G2 walks (`0115`, 2026-11-13)
+
+The Spiro answer is the same on one platform, but across native and wasm only within floating-point,
+and can differ near the discrete decisions (`floor` in `wrap_turns`, the `drawable_step` bisection,
+the `POLISH` switch, the `CONVERGED` break). No test compares a G2 walk native against wasm. Nothing
+stores the curve (only the controls), so this is acceptable.
+
+**Resolution:** a golden of the G2 walks run on both targets, with the wasm test above.
+
+## The live Spiro stroke is tessellated off the screen too (`0115`, 2026-11-13)
+
+The Pen's preview stroke is flattened at screen tolerance over its whole length. In a drawing
+100 m wide (the `far x1000` family of `acceptance_0115_random_tester.rs`) that is some 30 000
+triangles, most of them off the screen, up to about 1.7 ms of a pointer event of at most about
+2.3 ms; laser-bed drawings stay at or below 1.2 ms. The test holds that family to one 16 ms frame,
+the others to the 2 ms of criterion 3.
+
+**Resolution:** cull the stroke's spans to the visible canvas before tessellation (a viewport
+parameter for the render-core preview).
+
+## Stroke to path of a variable width gives line segments (`0110`, 2026-11-10)
+
+The fast variable-width outline (ADR 0053, amendment 2026-11-10) is a polygon on the 0.001 mm grid within 0.01 mm of
+the exact edge, so Stroke to path and SVG export of a varying profile give many corner nodes instead of Bézier pieces.
+A uniform profile still uses the exact stroke outline.
+
+**Resolution:** fit cubics to the outline rings within the same tolerance when a story needs editable converted
+outlines or smaller SVG files.
+
+## Concurrent moves can orphan clones through containment (`0100`, 2026-11-09)
+
+ADR 0045 §4 refuses a command that would put a clone inside a group its original draws, but two
+legal moves by two peers (one moves clone C of G1 into G2, the other moves G2 into G1) merge into
+a cycle. The reader makes those clones orphans and the repair after the merge deletes them, as for
+the other link residue ADR 0015 leaves for the sharing story. An undo or object undo can build one
+too; only the reader catches it.
+
+**Resolution:** when the sharing story handles merge residue (ADR 0015 Consequences), lift the
+later-moved clone out of the group (ADR 0014 §11) instead of deleting it.
+
+## The pairing code's secret is `Copy` and never wiped (`0096`, 2026-11-04)
+
+`PairSecret` in `curvyo-crypto-core::pair_code` (ADR 0040 decision 4) is a `Copy` 25-bit value, so
+copies of it stay in memory after the pairing until overwritten; the code is also shown on screen
+and typed. It protects a pairing for at most 5 minutes and 5 tries, so a later memory read gains an
+attacker nothing once the slot is used or expired; the crypto review of M1 rated it non-blocking.
+
+**Resolution:** make `PairSecret` a non-`Copy` type that zeroizes on drop and pass it by reference
+through `PairStart` and the pairing state machine, the next time `pair_code` is touched.
+
+## Mutual removal freezes a device group (`0096`, 2026-11-04, Frage 146 default A)
+
+With DEV-ROLE A every paired device is an admin. When the only two admins of a room remove each
+other at the same time (a stolen device that races its own removal), ADR 0010 §5 drops both
+removals and every later removal of either while they are the only admins: the stolen device
+keeps every current and later key, and `reconcile` plans no removal there (ADR 0040 decision 8).
+Pairing a third device makes both old removals take effect at once, so the maker's own device
+leaves the group too, and both old devices stay members of the workspaces with their keys,
+which no device left in the group can reach. Shown by `a_mutual_removal_of_the_only_two_devices_freezes_the_group` in
+`curvyo-sync-core/tests/devices_reconcile.rs`.
+
+**Resolution:** for now the maker dissolves the group (every device leaves), stops syncing the
+workspaces, pairs again and switches them on (Frage 146 default A). A keyring rule that settles
+a mutual removal (for example the earlier removal by causal order wins) is a change to ADR 0010
+§5 and its exhaustive tests; it waits for the customer.
+
+Since [ADR 0041](adr/0041-membership-lifecycle.md) decision 4 (`0097`): the held-back removals
+are exposed by `Keyring::held_back()`, the maker sees a notice, Make admin and pairing warn
+first, and `reconcile` adds group devices only as members in such a room, so no automatic write
+releases them. The room stays frozen until a person adds an admin.
+
+## The last device's leave leaves rooms behind (customer feedback on PR #281, 2026-11-09)
+
+"Leave my devices" on the group's last device writes nothing (ADR 0040 decision 8): the group
+room and every workspace room where it was the last admin stay on the server. A workspace room
+that keeps other participants has no admin from then on: nobody there can add, remove or change
+roles. The Leave sentence names those workspaces, but nothing deletes the empty group room.
+
+**Resolution:** a relay message that retires a room its last admin leaves (protocol change), or
+a Make admin offer before the leave; both wait for the customer.
+
+## Rooms and keys of documents shared on their own stay behind (`0105`, ADR 0044, 2026-11-09)
+
+Since sharing a single document is removed, a `0092` document room (also one a `0095` take-in
+left with its `Moved` record) stays on the relay with its last state, and its epoch keys stay in
+the credential store or the browser key file, unused. Nothing reads them; the file opens as a
+local document (ADR 0044 decision 3).
+
+**Resolution:** a room deletion message (protocol change, ADR 0031 has none) and a key cleanup
+by room id; both wait for a story.
+
+## `heads` in the marker's ended record is written but not read (`0105`, ADR 0044, 2026-11-09)
+
+With the return check retired, `Keyring::admitted_after` goes, and nothing reads
+`EndedRecord.heads` any more. The field stays in `share.ended.json` v2 (a format we write,
+golden `share_ended_v2.json`), so older builds read it unchanged.
+
+**Resolution:** drop it at the next `share.ended.json` version change, or reuse it if a way back
+without an invite returns.
+
+## Sync on after Sync off is a new workspace (`0105` criterion 12, ADR 0044 decision 7, 2026-11-09)
+
+Sync off now ends this device's link and drops the marker's share files on every device, so the
+workspace is Local. Sync on again is a normal Share: a new workspace id and room. A copy another
+device kept from before (same folder, old id) is therefore not offered "Connect this folder"
+(`0096` criteria 13 and 14 match copies by workspace id); the new workspace arrives there as a
+second folder, and edits made in the old copy stay in it. "Connect this folder" still works for
+a copy with the same id (Rust tests `connect_this_folder_*`).
+
+**Resolution:** if makers miss the merge, match an old copy by the devices list's earlier entry for
+the same folder (a devices list change, architect first).
+
+## Not every Share tab text is in `curvyo-ui-core` (`0105` criterion 18, 2026-11-09)
+
+The words test of criterion 18 covers the share text modules of `curvyo-ui-core`. A few labels of
+the Share tab are still literals in the frontend ("Server", "Name shown to others", the
+passphrase field, "Make workspace", "Cancel", "Choose folder...", "Join", "Copy", "Done").
+None says "computer" or "this browser" (checked by hand); they are not covered by the test.
+
+**Resolution:** move them into `sharing_text` the next time the Share tab changes.
+
+## A mutual removal does not freeze a room through one relay (`0097`, 2026-11-05, criterion 27)
+
+The relay closes a removed admin's connection as soon as it stores the removal, before that
+admin's concurrent removal of the other is read, so through one relay a mutual removal removes
+one admin (ADR 0041 decision 4). A frozen room still arises from crossed demotions, or from a
+removal that reaches the relay after the remover's own demotion (a demotion closes no
+connection), and from keyrings merged outside one relay; the browser journey
+(`frontend/tests/browser/membership.cjs`) can show the notice that way. A linear held-back act
+(the only admin removing itself) still occurs.
+
+**Resolution:** none needed while one relay serves a room; revisit if rooms ever federate.
+
+## The Fixture jobs section keeps an empty add toolbar (`0103`, UX review of `0029`, 2026-11-17)
+
+With no fixture selected the add toolbar (`FixtureJobsSection.tsx`) still takes its 28 px row, so a gap stands above "No fixture jobs. Select a fixture to add one." and above the output part's pick. Backlog (U7): hide the row while `addTo` is `null`, keeping its Tab stop rules.
+
+## Laser and document files over 500 lines (`0029`, 2026-11-17)
+
+Already past the module limit of CLAUDE.md §5 before `0029`, each grown a little by it (lines on
+`main` before, then after): `curvyo-laser-core/src/machine_profile.rs` (542, 579: `air_assist`,
+`output_format`), `curvyo-ui-core/src/history_names.rs` (530, 581: the output page labels),
+`curvyo-editor-wasm/src/session/operations/look.rs` (501, 534: the Toolpath view branch),
+`curvyo-document-core/src/manufacturing.rs` (642, 653: the page registers) and
+`curvyo-document-core/src/document.rs` (1,325, 1,344) and `curvyo-document-core/src/history/rows.rs`
+(522, 529: the output page labels). `session/pages.rs` was split under 500 by `0029`
+(`pages_json.rs`), `session/output/tests.rs` by criterion group (`session/output/tests/`). Splitting the others is a refactoring outside the story.
+
+**Resolution:** a `refactorer` pass per file the next time it is touched: `machine_profile.rs`
+into values and record spelling, `history_names.rs` by workbench, `look.rs` into the table and the
+overlay, `manufacturing.rs` by register group, `document.rs` by its command groups, `history/rows.rs`
+by workbench as `history_names.rs`.
+
+## Sync files over 500 lines (`0096`, `0097`, 2026-11-05)
+
+Grown past the module limit of CLAUDE.md §5 by the membership lifecycle, each by the person
+leave, the `left` reconcile or the ended record of the group it already drives:
+`frontend/src/hooks/useDevices.ts` (930), `useSyncedWorkspaces.ts` (600),
+`frontend/src/lib/backgroundWorkspace.ts` (588), `PropertiesPanel.tsx` (621),
+`useWorkspaceSync.ts` (558) and `curvyo-editor-wasm/src/device_group_glue.rs` (686, library
+sync of `0116`);
+`useCollaboration.ts` shrank to 445 with `0105`. Splitting them is a refactoring outside the
+story.
+
+**Resolution:** split `useDevices.ts` into pairing, group list and person leave, and
+`backgroundWorkspace.ts` into its room and its marker writes, the next time either is touched.
+
+## Any identity ever paired counts as the maker's for good (`0096`, 2026-11-05)
+
+`may_readmit` (ADR 0040 decision 5) re-adds a group device to a switched-on workspace when every
+removal of it was written by an identity that ever was in the group, current or removed. That
+undoes a stolen device's removals once it is removed from the group, but it also means an
+identity paired once, even by mistake or on a device later handed to someone who now administers
+a shared workspace, can never remove the maker's devices for good: its removals are undone by the
+next reconcile. Only a removal by an identity never in the group stands.
+
+**Resolution:** accepted for slice 1 (tester finding 1, lead's Proposal). A later rule could
+count a former device's removals only up to its own removal from the group, in keyring causal
+order across the two rooms.
+
+## Passkey backups and pairing slots have no server-wide quota (`0096`, 2026-11-04)
+
+The relay keeps one passkey backup per id in `backups/` (ADR 0040 decision 13). A record is capped
+at 4 KiB, but anyone who can reach the relay can store records under fresh ids, as anyone can
+create rooms today: the relay has no quotas at all (debt of `0092`). Pairing slots are capped at
+4,096 per server (`PAIR_SLOTS_PER_SERVER`), and the cap counts slots the relay still remembers as
+used or expired, up to 10 minutes after they were opened: someone who opens slots in a loop can
+make pairing answer `busy` for everyone for that long.
+
+**Resolution:** with the server quotas: a count of backups per server, slots per address, and a
+rate limit per address, when a hosted or shared instance is offered.
+
+## A passkey backup is tied to one web origin and one server address (`0096`, 2026-11-04)
+
+A passkey belongs to the web app's origin (WebAuthn), and the record lies on the relay the browser
+was paired with. A self-hosted web app served from a second domain has other passkeys, and Restore
+reads from the server address typed in the Share tab, so the maker must type the same one. A
+browser that cannot evaluate PRF keeps custody A and is a lost device after clearing its data.
+
+**Resolution:** accepted for slice 1; a later accounts ADR (the hybrid of ADR 0040) can add more
+passkeys as further wraps and remember the server.
+
+## Machine profile records live in the laser extension, not in `curvyo-library-core` (2026-11-03)
+
+ADR 0004 §8 and ADR 0011 §2 reserve `curvyo-library-core` for the record model of the
+machine/material database and its `merge(local, remote)`. Spec `0026` writes the first such
+records, laser machine profiles, and ADR 0038 keeps their model and codec in `curvyo-laser-core`
+because a crate with one laser-only record and no merge would be speculative (`CLAUDE.md` §5).
+Merge of two computers' edits of the same profile is not built: the later file wins when the
+data directory is synced. The file format (`machines/<uuid>.json`) is already the one the
+library crate will read, so the move is code only.
+
+**Update 2026-11-11 (ADR 0055, spec `0028`):** material records (`materials/<uuid>.json`) join the
+profiles in `curvyo-laser-core`; the shared envelope (`id`, `kind`, `format_version`, `modified`,
+the id and size checks) becomes the module `record_envelope` there. Both records are laser-only
+and no merge exists, so a crate is still not justified.
+
+**Update 2026-11-15 (ADR 0062, spec `0116-library-sync`):** the record merge now exists, as
+`library_merge` in `curvyo-laser-core`. ADR 0062 decision 10 names `curvyo-sync-core` as its
+home, but ADR 0031 decision 1 keeps that crate dependent only on `curvyo-crypto-core`, and the
+merge must parse `modified` with the existing record readers of `curvyo-laser-core` (the
+dispatch rule: never a second field), so the plan's P1 put it beside those readers. The
+Resolution below now moves built code, not a design.
+
+**Resolution:** when a second machine family or the record merge of ADR 0004 §8 arrives, a
+`curvyo-library-core` ADR moves `record_envelope` and the merge into that crate, and
+`curvyo-laser-core` keeps only the laser fields. The file formats of ADR 0038 and ADR 0055 do
+not change by the move.
+
+**Update 2026-11-27 (ADR 0097):** the second, third and fourth family arrive together; the move is
+scheduled as ADR 0097 step G3 (groundwork before the three thin MVPs, whose profiles are copied and
+edited), with the merge taking read outcomes instead of calling the laser readers.
+
+## One 0020 tester test takes about five minutes in a debug build (2026-11-03)
+
+`acceptance_0020_tester_more::c30_a_step_of_hundreds_of_objects_asks_for_the_busy_state_and_undoes_in_one_press`
+takes about 318 s in the debug build the gate runs (seen on the `0092` branch and on `main`), the
+longest single test of `cargo nextest run --workspace`. It builds and undoes a step of hundreds of
+objects through the unoptimised document stack. It passes; it only stretches the gate's wall time.
+
+**Resolution:** profile the step in a debug build (the likely cost is per-object history work that
+the optimised build hides), then either make that path cheaper or shrink the test's object count to
+the smallest number that still asks for the busy state.
+
+## Tiling places text instances straight (`0069`, 2026-11-02)
+
+`specs/0069-tiling` criterion 23 (Proposal, accepted by the architect review): a text copy or text
+clone instance is placed by its cell's affine and laid out straight; a source text on a path loses
+its carrier in the copies and instances. Keeping the path needs the carrier cloned as an extra
+member and text-on-path clone support, which ADR 0022 does not have. Resolved by a story that adds
+text-on-path clones.
+
+## A dimension cannot be left without a keyboard
+
+`specs/0070-measure-and-dimension` (MEAS-KEEP A, customer 2026-11-01): Shift at the second pick
+leaves a dimension; touch and pens without a keyboard can measure but not leave one, except by
+selection first and Enter. Mobile gets no code until a story needs it.
+## The trace worker has no stage cache
+
+`specs/0089-trace-quality-and-colour` slice E (accepted by the lead 2026-10-30): `adrs.md` §6's
+stage cache (S0 to S4) and the worker that keeps running with one queued job are not built. A
+settings change still terminates the worker, so every preview recomputes the selection, regions
+and outlines from the pixels, and the Mask view computes the selection once more per step.
+Resolved by a later slice that builds `Tracer` with the cache and the generation queue together.
+
+## The multicolour Trace bar can cover the canvas at 800 x 600
+
+`specs/0089-trace-quality-and-colour` slice M (2026-10-30): with the panel open, Multicolour, the
+Advanced block open and a swatch selected, the Trace bar is 589 px high at 800 x 600 (measured by
+`acceptance_0089_m_browser.test.ts`), the worst case `ux-notes.md` §2 flagged. Nothing leaves the
+window and closing Advanced or the panel brings it back to 252 to 324 px. Resolved by a scrolling
+palette or a palette in the panel, for the architect and the UX engineer to propose.
+
+## A multicolour trace of a photo peaks at about 138 bytes per pixel
+
+`specs/0089-trace-quality-and-colour` slice M (2026-10-31): the counting allocator
+(`tests/memory.rs`, `multicolour_peak_of_the_slowest_photo_is_reported`) measures 137.9 B/px
+besides the picture for `customer-photo-fox-2` (2000 x 1500 px, 11 colours, 40 779 paths); the
+single-colour trace of 0025 criterion 26 stays at 8.6 B/px of its 16 B/px. Not profiled yet;
+the likely holders are the edge table and the per-loop chains and contours of tens of thousands
+of small colour regions, all held at once for the guard. No limit is set for Multicolour; resolved by fitting and guarding in
+bands of loops, or by a lower region count on photos (a coarser default palette).
+
+## Boolean results are polylines, not curves
+
+Boolean operations flatten curves and return polygons
+([ADR 0003](adr/0003-geometry-kernel-booleans-offsetting-vcarving.md) §3).
+Manufacturing output is unaffected — everything is flattened before it reaches
+a machine — but the *editable* result of a union has far more nodes than
+Inkscape's and is not cleanly re-editable.
+
+A masked trace (`specs/0094-masked-composite-trace`, 2026-11-04) inherits this:
+a traced shape that crosses the stencil edge comes back as a polyline over its
+whole outline, flattened at 0.005 mm, not only along the edge; shapes wholly
+inside or outside keep their curves. On the reference fixture M1 at Threshold 50 the
+Inside result grows from 28 to 168 nodes (the disc and the bar, joined, cut at the edge).
+The architect's curve-preserving clip
+(`specs/0094-masked-composite-trace/adrs.md` decision 1, option a') replaces
+it without a change to the job or the wire.
+
+**Resolution:** a curve-refitting pass after boolean operations, as its own
+story using `kurbo`'s curve fitting. Needs a quality bar defined first
+(maximum deviation, node-count target).
+
+## The boolean library is a pinned, young dependency with `unsafe` inside
+
+`i_overlay` (MIT OR Apache-2.0, with `i_float`, `i_shape`, `i_key_sort`,
+`i_tree`, all MIT) is the kernel's polygon engine, pinned exactly. It contains
+`unsafe` (49 sites in `i_overlay` 9.0.0's own source, about 130 across the five
+`i_*` crates of this lockfile: `i_overlay`, `i_float`, `i_shape`, `i_key_sort`,
+`i_tree`; our own crate keeps `#![forbid(unsafe_code)]`), and `i_float` uses the pure-Rust `libm` in its float
+adapter, which the kernel does not use (it calls the integer engine on a grid
+of its own). It replaced `clipper2-rust` after the kernel's property tests
+found wrong unions in that library (see the dated note in
+`specs/0016-boolean-operations/adrs.md`). The safeguards are the golden
+fixtures, the fixed-seed property tests and the regression tests in
+`curvyo-geometry-core/tests/`, which every update of the pin must rerun.
+
+**Resolution:** none planned. Revisit if a defect shows up in real files.
+
+## The boolean kernel's wasm32 results are compared by a Node test, not in a browser
+
+Criterion 43 of `specs/0016-boolean-operations` asks for the same result in the browser build as on
+the desktop. `curvyo-geometry-core/tests/boolean_golden_wasm.rs` embeds the golden fixtures
+(`tests/fixtures/boolean/`) and compares every result exactly, as grid integers. `cargo test`
+runs it natively on Linux, macOS (aarch64) and Windows; the CI job `boolean-wasm-golden` runs the
+same file on `wasm32-unknown-unknown` in Node through `wasm-bindgen-test-runner`. Both compare
+against the same files, so a result that differs by one grid step on wasm32 fails the job.
+
+What is not covered: a real browser engine (V8 in Node and the browsers' wasm engines agree on IEEE
+arithmetic, and the kernel uses only `+ - * /`, `sqrt` and `round` after the integer snap, so none is
+expected to differ), and the other targets of the wasm facade (`curvyo-editor-wasm` has no wasm
+test runner; its logic is tested natively).
+
+**Resolution:** none planned. Revisit if a browser-only difference shows up in real use; then add
+a Playwright or `wasm-bindgen-test` browser run of the same file.
+
+## The boolean command runs on the UI thread
+
+The kernel call of a boolean operation blocks the browser's UI thread (and the desktop's webview
+thread). Criterion 47a of `specs/0016-boolean-operations` asks for a "working..." notice for a call
+that runs over 150 ms off the UI thread; there is no such call, and on the UI thread no text could
+be painted anyway. What the command does instead: it sets the busy state (wait cursor, `aria-busy`,
+presses and keys swallowed), lets the browser paint two frames, then runs the call.
+
+Why accepted: the measured cost is small. Two operands of 1,000 nodes take about 9.5 ms natively
+from press to the repainted draw list, 1,000 rectangles about 9 ms, two operands of 10,000 nodes
+about 70 to 100 ms natively (up to about twice that in the browser); criteria 44 to 46 bound it,
+and progress and cancel are out of scope. A worker needs a second wasm instance and a transfer of
+the outlines, which no story needs yet (`CLAUDE.md` §5, YAGNI).
+
+**Trigger:** a CI-measured operation over 150 ms in the browser build, or the PR 4 preview
+(`specs/0016-boolean-operations/` P1 to P3) at 2,000 operand nodes taking longer than one frame.
+**Resolution:** run the kernel call of `plan_boolean` in a Web Worker with its own wasm instance,
+passing the operands' outlines; the write (`Document::replace_with_path`) and the selection stay
+on the UI thread, so the session does not change owner. Then the "working..." notice of 47a applies.
+
+## An out-of-range operand cannot be outlined on the canvas
+
+A boolean refusal for an object beyond 10 km of the point 0, 0 names it only in the count of the
+notice ("1 of 3 selected objects reaches further"): its red outline is drawn at its own
+coordinates, which are off screen by definition. Rare (a file from elsewhere or a far-dragged
+handle). **Trigger:** a maker reports not finding the object. **Resolution:** pan or zoom the
+view to the offending object when the refusal is shown (a view change, which the session does
+not make for any command today).
+
+## A boolean operation is one commit, but one commit is not one Loro change
+
+`Session::apply_boolean` writes one commit per operation with the label `boolean_<op>`
+(`curvyo-editor-wasm/tests/boolean_command.rs` pins the label and the count). The Loro oplog is not
+one change per commit: a large result (about 1,290 operations and more) is split into several
+changes carrying the same message, and consecutive commits with the same label can merge into one
+change. The undo slice must therefore find an operation by its commit boundaries and message, and
+must not count `len_changes()` to see how many operations were made.
+
+**Resolution (`0020-undo-redo`, ADR 0014 §2):** a step is all commits of one peer whose commit
+message carries the same header `<label>;s=<seq>;t=<seconds>`, not a Loro change. A result that Loro
+splits into several changes is still one step, one row and one press; two identical operations in a
+row have different `s` values and so never merge, whatever Loro does with equal messages. Tests:
+`curvyo-document-core/tests/undo_redo_engine.rs`
+(`a_large_result_split_into_several_changes_is_one_step`) and
+`curvyo-editor-wasm/tests/undo_redo_keys.rs`
+(`two_identical_moves_within_a_second_are_two_steps`).
+
+## One-outline assumptions are found by audit, not by the compiler
+
+A path object may hold several outlines since `0016-boolean-operations` (the first in the
+`closed` / `anchors` keys, the others in `extra_subpaths`; `PathSnapshot::subpaths()` lists
+them all). Adding a field does not make the compiler find a reader that ignores it, so the places
+below were found by an audit of every `.anchors` use and each has a test
+(`curvyo-document-core/tests/compound_path.rs`, `curvyo-ui-core/tests/compound_path_select.rs`,
+`curvyo-render-core/tests/compound_artwork.rs`, `curvyo-editor-wasm/tests/compound_path_session.rs`).
+A new reader of `PathSnapshot::anchors` is still a place where a compound path can be forgotten.
+
+| Where | What it does with several outlines |
+|---|---|
+| `path_codec` + `subpath_codec` | reads, writes and validates `extra_subpaths` |
+| `PathSnapshot::rotated`, `scaled`, `sheared`; `ObjectSnapshot::translated` | map every outline |
+| `translate_objects`, `duplicate_objects` (ids over all outlines), `rotate_object`, `resize_path` | write every outline; the stroke width once |
+| `contains_point_in_outlines`, `hit_test_object`, `object_bounds`, `object_outline_bounds`, `oriented_bounds` | all outlines, winding summed |
+| `build_artwork`, `build_live_edit_preview` | one fill path; each outline dashed alone, one stroke layer |
+| `objects_in_marquee` (via `oriented_bounds`), `hit_test_objects_along` (lasso), `ClickCycle` (via `distance_to_object`, `fills_point`) | all outlines |
+| `Document::resize`, `fit_to_content`, `content_bounds` (via `translate_meta`, `object_outline_bounds`) | all outlines |
+| `copy_map` (deep copy of a duplicate) | recurses into the nested outline lists |
+| `decorations::build` (node overlay) | reached only through `Session::paths()`, which leaves compound paths out |
+| `Session::paths()`, `check_join`, `check_split`, the double-click | a compound path is not node-editable yet (customer question 7, option A) |
+| future exporters (SVG, DXF, G-code) and copy / paste | must iterate `PathSnapshot::subpaths()`; none exists yet |
+
+**Not covered yet:** node editing of a compound path (question 7, option B), Break Apart and
+Combine. They can address a node as `(NodeId, AnchorId)` without an outline index, because anchor
+ids are unique over the whole path. Markers on compound paths wait for `0018-stroke-markers`.
+
+**Document-level node commands see only the first outline.** `move_anchors`, `set_handle`,
+`convert_anchor_kind`, `insert_anchor`, `delete_anchors`, `set_segment_line` and `set_segment_curve`
+act on the first outline of a compound path, and `delete_anchors` that leaves fewer than two anchors
+of the first outline deletes the whole compound object. Unreachable today: `Session::paths()` leaves
+compound paths out, and an object never turns compound (`replace_with_path` always creates a new
+node). The node-editing slice (customer question 7, option B) moves them to `anchor_positions`.
+
+**Open-file validation of anchors is lenient, for the first outline and the others alike.**
+`validate_anchor` checks that an anchor is a map with a valid id; a missing or odd `point`,
+`handle_in`, `handle_out` or `kind` degrades to a default on read (slice 1's forward-compatible
+stance), so a file with a non-finite point in either kind of outline opens. The extra outlines follow
+the rule of the first one; tightening both is one change in `validate_anchor` and a format decision.
+
+**Resolution:** none planned; the audit table above is the checklist for the next reader of paths.
+
+## V-carve depth comes from an approximate medial axis
+
+V-carving uses a constrained-Delaunay approximation of the medial axis rather
+than an exact Voronoi diagram of curve segments
+([ADR 0003](adr/0003-geometry-kernel-booleans-offsetting-vcarving.md) §5).
+Quality depends on flattening density and will differ visibly from
+OpenVoronoi on sharp interior corners.
+
+**Resolution:** adaptive flattening near concave corners, judged against
+reference cuts. Only worth doing if real cuts show the error; measure before
+fixing. If it is not enough, the escalation is an exact segment-site Voronoi via
+`boostvoronoi` (Boost.Polygon ported to pure Rust) with `centerline`'s
+medial-axis filtering on top — re-checked 2026-10-02, still the only pure-Rust
+route to what OpenVoronoi does, and still not free: `centerline` depends on
+`rayon` and so does not build for `wasm32-unknown-unknown`, which would make
+V-carve a desktop-only capability or force a reimplementation of that filter.
+That trade is what makes it an escalation rather than the first choice.
+
+## Dash and marker walk exist twice
+
+The canvas dashes strokes and places markers in `curvyo-render-core` (`dash_walk.rs`,
+`marker_place.rs`, on `lyon`'s flattened path at display tolerance); Stroke to path
+(`specs/0085-stroke-to-path/`, `adrs.md` decision 4) ports the same semantics onto exact arc
+length in `curvyo-geometry-core` (`stroke_dash.rs`, `stroke_markers.rs`), because a
+`render-core -> geometry-core` edge (ADR 0011 change) was not worth two small functions.
+A change to dashes or markers must be made in both places. The safeguard is the parity test in
+`curvyo-editor-wasm` (dash ends and marker positions within 0.05 mm, stroke edges within
+0.01 mm).
+
+**Trigger:** a third copy, or a dash or marker change that has to be made twice.
+**Resolution:** move the walk into one crate both depend on (an ADR 0011 edge), with the kernel's
+exact arc length as the reference.
+
+## SVG round-trip is lossy
+
+**Export (slice 4, 2026-11-01).** The export writes every kind of the model; a round trip through
+Open gives the document back except: sketches (a group of their outlines), the link of a text
+clone, the layers guides sat in (they come back in a layer "Guides"), Justify (Left with the same
+outlines), a stroke that is off (its width and colour), an open outline's outer handles (they draw
+nothing). Open point: the import places a column of upright glyphs by one upright lead while
+the engine gives each glyph its own place in its cell, and under a text's own turn a line whose
+SVG pen is not at the anchor (centred, right-aligned) leaves the rest of its 6-decimal position
+in the exact matrix. So an upright column with a turn, an anchor other than its start or
+several lines moves along the column on every trip (by the difference of its glyphs' places in
+their cells, tenths of a millimetre), and a turned centred or right-aligned text changes its
+matrix in the last digits (below a micron); both are not byte-stable after the first trip
+(criterion 152; the generator of `curvyo-editor-wasm/tests/svg_export_property.rs` leaves them
+out). Measured
+budget (release, this VM): 20,000 paths export in 1.03 s, 16 MB.
+
+The import of `0024` (first slice) reads a documented subset ([`svg-import.md`](svg-import.md)):
+paths, the basic shapes (rectangles, ellipses and Inkscape stars stay primitives where exact),
+groups, Inkscape layers, transforms, the simple `<style>` rules, colours and opacities, dashes,
+caps and joins, even-odd fills (re-wound by depth), `<use>` as a linked clone or a copy, and the
+page from the file's sizes and viewBox. Its second slice imports live text as editable text
+objects and embedded PNG, JPEG and WebP pictures as image objects. Its third slice keeps
+Inkscape's arcs (as ellipse arcs), polygons and exact stars as primitives when they draw the same
+line within 0.001 mm, and imports spirals as a path and 3D boxes as a group of paths without
+their perspective; rectangles with `rx ≠ ry` and rounded, randomized or twisted stars stay paths.
+Everything else (clip paths,
+masks, filters, markers, mesh and conic gradients, gradient focal points and `reflect`/`repeat` (counted in the import notice, `0124` criterion 27), linked images, text decorations,
+foreign data such as `inkstitch:`) is ignored silently: there is no loss report and no passthrough bag (customer decisions of 2026-10-16,
+ADR 0018 §5), except the gradient notice of `0124`. Linear and radial gradients import with every
+stop since `0124`.
+
+**Resolution:** driven by real files. Each failing customer file becomes a golden-file fixture
+(`curvyo-ui-core/tests/fixtures/svg/`) and either widens the subset or is accepted as a
+documented limit; the export slice adds the way back.
+
+## WebKitGTK + NVIDIA proprietary: two GPU-driver problems on the Linux canvas
+
+Both measured 2026-10-03 on Arch Linux/X11, WebKitGTK 2.52.6, Quadro P1000,
+NVIDIA proprietary 580.178.04, in a real `wry`/`tao` webview — the spike that
+discharged [ADR 0001](adr/0001-ui-framework-and-canvas-rendering.md) §4's owed
+measurement (`specs/0002-path-node-editing/adrs.md`). Performance itself passed:
+50 000 nodes at a vsync-locked ~60 fps. These are the two things that did not.
+
+1. **WebGL2 renders nothing on some drivers unless WebKitGTK's DMA-BUF renderer is
+   disabled.** The app sets no WebKit environment variable and does not relaunch itself
+   (customer decision 2026-11-20); whoever has driver problems sets the variable in the shell
+   (README, "Linux: WebKitGTK and graphics drivers"). Spike finding: on NVIDIA proprietary
+   580.178.04 with WebKitGTK 2.5x, without `WEBKIT_DISABLE_DMABUF_RENDERER=1` the WebGL2
+   context reports `WebGL 2.0` and no frame ever appears (grey/blank canvas, "Failed to create
+   GBM buffer ... Invalid argument"), for `wgpu` and hand-written WebGL2 alike.
+
+   Measured on Arch/X11, WebKitGTK 2.54.2, wry 0.57, empty-page pan/zoom: with
+   `WEBKIT_DISABLE_DMABUF_RENDERER=1` CPU compositing gives ~16 fps (rAF p50 36-63 ms) on a
+   4 Mpx canvas; `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` gave 55-60 fps but leaks file descriptors
+   ("Failed to create shared memory: Too many open files", "Failed to allocate shared memory
+   buffer of size 1991x1221") in a longer session, so it is not recommended (PR #419 had set it
+   on NVIDIA; removed again). **Upstream:** the shared-memory fd leak is a WebKit issue to
+   watch; not filed yet. **Resolution:** revisit with a newer WebKitGTK/driver or Tauri 3.
+
+2. **The web process segfaults in `libnvidia-eglcore` on webview teardown**
+   whenever that webview held a WebGL2 context. Rendering completes normally
+   first; the crash is in the process that is already exiting, so the host
+   quits with status 0 and nothing user-visible is lost. It is **not ours**: it
+   reproduces identically from a plain WebGL2 page with no `wgpu`, no wasm and
+   no Rust in the page, and does not reproduce from a page with no GL context.
+   The cost is a coredump per application exit on affected systems, which is
+   noise in the user's journal and will pollute any crash reporting we add.
+
+**Resolution:** both are upstream (WebKitGTK/NVIDIA EGL), so neither is ours to
+fix. Re-test both on each WebKitGTK and driver bump and delete whichever has
+gone away; pin the versions we have tested. If (1) ever regresses in a way the
+env var cannot reach, that *is* an ADR 0001 §4 question, because it would mean
+no usable WebGL2 on the customer's primary platform — (2) would not be. Neither
+has been checked on Wayland, on Mesa/AMD/Intel, or on Windows and macOS; doing
+so is part of standing up CI's OS matrix, not a story.
+
+## Per-node resolved styles, no shared styles
+
+Styles are resolved and stored per node, with no cascade and no named styles
+([ADR 0002](adr/0002-document-model-units-and-svg-round-trip.md) §5).
+"Change every red stroke at once" and reusable style definitions are a real
+refactor of the style model, not a feature flag. Under replication there is a
+second cost: a bulk restyle is one CRDT operation per affected node, so it adds
+log growth proportional to the selection.
+
+**Resolution:** a named-style story, if the customer asks for it. The cascade
+stays rejected — it would also put a shared parent register in the path of
+every concurrent style edit.
+
+## Rotation is a stored angle, and the per-node affine is still not built
+
+Every object stores a `rotation` angle (`specs/0005-object-transform/adrs.md`):
+a primitive's frame is its local geometry, rotated about the frame centre,
+and a path's anchors are baked with the angle kept only as its box
+orientation. [ADR 0002](adr/0002-document-model-units-and-svg-round-trip.md)
+§5's per-node affine transform is still not built. Nothing can be sheared,
+and a skewed or non-uniformly scaled rotated primitive is not representable.
+
+**Resolution:** the first story that needs shear or a group transform
+(`layers-and-grouping`, or SVG import of a skewed `<rect>`) builds the affine.
+It composes on top of `rotation` with no migration. That story's `adrs.md`
+decides whether the affine also absorbs `rotation` (a format bump with a
+non-empty migration) or stays on group nodes only.
+
+*2026-10-06 (architect, `edit-interaction-polish`):* a polygon or star's real
+orientation is the sum of two registers, `StarFrame.angle` (the first vertex in
+the shape's own frame, set by the create-drag) and `rotation` (the Select
+tool's turn). The shown angle is `ObjectSnapshot::orientation()`, with no
+stored change. The oriented selection box turns by `rotation` alone, so a shape
+created at 78.7° has an axis-aligned box. The primitives rework can fold
+`StarFrame.angle` into `rotation` with a real migration if the box should turn
+with the shape. See `specs/0010-edit-interaction-polish/adrs.md`, decision 1.
+
+*2026-10-07 (architect, `polygon-star-box-refit`):* the box limit above is
+removed without a migration: the oriented box of a polygon or star turns by
+`orientation()` (the same sum), derived in `oriented_bounds`, so the box direction
+is the number in the readout. The two registers stay; `StarFrame.angle` plus
+`rotation` is still the stored form until the affine story. Two consequences stay
+open: in box-local coordinates the first outer vertex of a polygon or star is at
+angle 0 (handles never add `StarFrame.angle`). The second one, "Object to path"
+dropping the frame angle, is fixed by `multi-object-transform` (2026-10-10):
+`Document::convert_to_paths` and the conversion of a stretch both write
+`orientation()` as the path's `rotation`, so its readout and box direction do not
+change. See `specs/0012-polygon-star-box-refit/adrs.md`.
+
+## Undo cannot reach a collaborator's change
+
+Undo and redo are scoped to the local peer
+([ADR 0009](adr/0009-concurrent-editing-semantics.md) §1): Ctrl+Z
+reverts my last commit, never my collaborator's, and the stack is session-scoped
+so it does not survive reopening the document. This is what every CRDT editor
+does and it is the only semantics that cannot lose concurrent work, but it is a
+real behavioural difference from a single-user editor, and "undo the last change
+to this document" is not a thing we have.
+
+**Resolution:** two stories, neither urgent. A history view over the persisted
+operation log, so "what changed and by whom" is answerable after a reopen; and
+an explicit "revert this change" action in that view that can target any past
+commit, including another peer's — deliberately not bound to Ctrl+Z. Peer-scoped
+Ctrl+Z itself is accepted, on ADR 0009's stated default (ADR index, customer
+sign-off), so changing it would need a new ADR rather than a story.
+
+## A contested scalar loses one side's value
+
+Merge granularity is per field
+([ADR 0009](adr/0009-concurrent-editing-semantics.md) §3). Path
+anchors are a movable list and text is a text container, so concurrent work on
+different nodes of a path or different characters of a string both survive. But
+scalars — a transform component, stroke width, a colour, a job parameter — are
+last-writer-wins registers. Two peers dragging the *same* node at the same
+moment produce one of the two positions; there is no numeric merge. Nothing is
+corrupted and nothing is unrecoverable (the log holds both), but one edit
+visibly does not take effect, and "a CRDT does not lose work" is false at this
+granularity.
+
+**Resolution:** not a code fix — finer granularity than a field buys nothing
+here, and averaging two drags would be worse than picking one. It is a UX
+obligation: presence must make it visible that someone else is manipulating the
+object you are about to grab (ADR 0009 §2's awareness channel already carries
+what that needs). A design-system story owns it.
+
+**Mitigated** by `specs/0092-cooperative-editing` criterion 15 (2026-11-03): hovering or pressing
+an object another participant has selected or is dragging shows "Ben is editing this" on it before
+the change. The entry stays as documented behaviour: one value still wins.
+
+## A page move concurrent with a resize of the same page (`0092`, 2026-11-03)
+
+Replaces "Resize and fit merge per field across peers", resolved by `specs/0092-cooperative-editing`
+criterion 31 (COOP-RESIZE B): a page's origin and size are one frame register
+(`page.<id>.frame`, format 34, [ADR 0031](adr/0031-sync-engine-relay-protocol-and-transport.md)
+decision 9a), a resize or fit writes the whole frame and moves no object, so two concurrent resizes
+converge to one of the two whole frames (the formerly ignored two-resizes test in
+`curvyo-document-core/tests/acceptance_0015_pr1_tester.rs` passes). What remains: a page move
+concurrent with a resize of the same page keeps one whole frame and the move's shift of the
+page's objects, not both intents. It converges and nothing is lost from the log.
+
+**Resolution:** open; a move that writes the frame and shifts its objects as one register would
+remove it, at the cost of storing object positions relative to their page.
+
+## The document's edge and the origin tick can differ by one device pixel
+
+The 2 px origin tick of the rulers and the document rectangle's left or top
+edge are each within half a device pixel of the true corner, but are rounded by
+two code paths (`rulerDraw.ts` in Canvas2D, `build_document_area` and the GPU's
+f32 rasterisation), so in about one of six zoom steps near 100 % they differ by
+one device pixel in x (`specs/0015-document-size-and-rulers/` UX review, PR 2).
+Criterion 2's 0.5 px per mark holds. **Resolution:** find out whether it is the
+rounding or the rasteriser before changing either side.
+
+## After a pan or zoom, a window resize can put the document under the tool rail
+
+The 72 px inset of the default view exists only for an untouched view
+(`Viewport::with_document_inset`). After the first pan or zoom a window resize
+keeps the view centre (`0004` criterion 10), so the document's corner can land
+under the tool rail. **Resolution:** a "fit document to window" or "reset view"
+command, a later story (zoom presets are out of scope of `0015`).
+
+## The ruler's label offset exists in Rust and TypeScript
+
+`curvyo-ui-core/src/ruler.rs` (`LABEL_OFFSET_PX`, 4 px, private) and
+`frontend/src/lib/rulerDraw.ts` (`LABEL_OFFSET`) both hold the distance
+between a major tick and the start of its label, because the tester's
+`rulerDrawEdges` test pins the TypeScript constant. **Resolution:** return the
+label start positions from `RulerView` instead of tick positions and delete
+the TypeScript copy together with that test's import.
+
+## `panel_content` needs the active tool when 0017 is built (Done)
+
+**Done (0043, 2026-10-10):** superseded by `panel_body(active, pen_unfinished, scope)` in
+`curvyo-ui-core/src/panel_content.rs` and the tab rule in `panel_tabs.rs`. The text below is the
+original entry.
+
+`curvyo-ui-core::panel_content` decides Document, Style or Empty from the
+object selection and the Pen's unfinished path only. `0017-style-panel-rework`
+criterion 1 (the Pen or Node tool with a selection gives an empty panel) needs
+the tool or the style scope as a third input. **Resolution:** 0017 extends
+`panel_content`, the one place for this; no second decision is made in
+TypeScript.
+
+## A rotated whole ellipse still converts on a group stretch (offered follow-up)
+
+`specs/0021-ellipse-arcs-and-shaping/` criterion 56 keeps an ellipse with an arc an ellipse
+under any stretch by the singular value decomposition. Its vetoable Proposal, the same rule
+for a rotated whole ellipse (so `0047` criterion 7 would no longer convert it), is not
+built: it changes accepted 0047 behaviour and its tests. **Resolution:** offered to the
+customer as a follow-up; the function `ellipse_after_linear_map` already does the work.
+
+## Check the arrow keys of the radio groups in the real Tauri window
+
+In the browser harness, the arrow keys move focus in the Unit group (and in
+Style's Join and Cap groups) but did not select the item, which Radix's
+`RadioGroup` should do. It may be a harness artefact (synthetic keys, the
+tooltip wrapper around each item). **Resolution:** check once in the desktop
+window; if the selection does not follow focus there, fix `ToggleGroup` for all
+its users.
+
+## A collaborator without the font sees substituted text
+
+Fonts are referenced from a user-managed collection, not embedded by default
+([ADR 0004](adr/0004-persistence-and-cross-machine-sync.md) §12), so a peer may
+not hold a face the document uses. That peer renders a substitute and is blocked
+from writing re-measured layout or converting the text to paths
+([ADR 0009](adr/0009-concurrent-editing-semantics.md) §5) —
+otherwise one peer's missing font silently rewrites the document for the peer
+who has it. The restriction is correct and still means a collaborator can see
+and edit a document they cannot render faithfully.
+
+**Resolution:** an "embed fonts when sharing" action alongside the existing
+export option, plus a visible substituted-font marker. Both are stories; the
+write-back restriction must be enforced in `curvyo-document-core`, not only in
+the UI, because it is a correctness rule rather than a hint.
+
+The guard exists since before `0092` (checked 2026-11-03): Object to path refuses a text with a
+missing face, and measured layout is never stored, so a peer without the font writes nothing back.
+The entry stays open for the embed action and the marker.
+
+## Record conflicts are not merged automatically
+
+Documents converge by CRDT, but the machine/material database and library
+catalogs do not: they are per-record files moved as files
+([ADR 0004](adr/0004-persistence-and-cross-machine-sync.md) §6, §7). Per-record
+granularity and an append-only test-result log make conflicts rare, but editing
+the same material offline on two machines produces a conflict the user must
+resolve.
+
+Material records (ADR 0055) keep their test history inside the record; each history entry has
+its own id, so the merge of two copies of one material is a union of entries by id plus the later
+`sets` (2026-11-11).
+
+Machine profile records hold the fixture sets since `0113` (ADR 0060 §5a, 2026-11-16) and every
+Fixtures tab edit writes the whole record: two instances (windows, tabs, computers) that edit the
+same profile's sets between two reloads lose the earlier write, as material edits do. The record
+journal undoes only this instance's steps and says "<profile> changed since, its sets were not
+undone." when another wrote in between.
+
+**Resolution:** detect and surface conflict copies in the UI with a
+side-by-side resolution view (a story), on top of
+`curvyo-library-core`'s `merge()`. Extending the CRDT to records is the
+expensive alternative and is not planned.
+
+## Loro is a young dependency in the most expensive position
+
+The document model is a Loro CRDT replica
+([ADR 0004](adr/0004-persistence-and-cross-machine-sync.md) §2). Loro was
+chosen over the more mature Automerge for its movable-tree support, which a
+vector document's reparent and z-order operations need. Its snapshot format and
+API are younger, and the format is one we must then support forever. The
+reconciliation of ADR 0002 adds a second load-bearing dependency: node identity,
+z-order and **undo remapping** are Loro's behaviour, not ours
+([ADR 0002](adr/0002-document-model-units-and-svg-round-trip.md) §5 and
+[ADR 0009](adr/0009-concurrent-editing-semantics.md) §1), so a
+correctness bug in its undo manager is a correctness bug in our editor.
+
+**Resolution:** containment is structural, not optimistic — no Loro type in any
+public API (§3), and a Loro format change is treated as a format migration of
+ours with golden-file tests (§9). The residual risk is an unplanned migration.
+Re-evaluate before `1.0` of the application.
+
+## We operate a server now
+
+The collaboration relay and cloud sync
+([ADR 0004](adr/0004-persistence-and-cross-machine-sync.md) §5) bring permanent
+operational work that no code change removes: uptime, TLS renewal, backups
+*with tested restores* of customer data, storage growth, abuse and rate
+limiting, security updates on a network-facing service, and data-controller
+duties (privacy policy, deletion on request, breach process).
+
+End-to-end encryption
+([ADR 0008](adr/0008-end-to-end-encryption-of-sync-and-collaboration.md))
+narrows the duty but does not remove it. Whoever runs an instance is a data
+controller for **traffic metadata and account-free session data** — room and
+blob ids and sizes, IP addresses, connection and update timing, participant
+counts, and therefore who worked with whom and when — and **not** for plaintext
+content, which no instance can decrypt. [ADR 0010](adr/0010-document-keyring-admins-and-revocation.md)
+adds per-room device public keys, fingerprints and the membership history to
+that list, because the keyring log is public data the relay stores and
+validates: a persistent pseudonymous identity per device per room, with no
+email, password or registration behind it. Backups now hold ciphertext we cannot
+read: they protect against our failures, not a user's lost key.
+
+**Resolution:** none — this is a cost, not a defect. It is listed here so it
+stays visible when someone estimates the project's ongoing burden. What keeps it
+as small as it honestly can be: ADR 0004 §10 holds personal data to a room
+token, a display name and a per-room device public key — no account, email or
+password anywhere — and ADR 0004 §13 makes self-hosting a real alternative for
+anyone who does not accept our instance holding even that.
+
+## Revocation is forward-only: it cannot un-ring a bell
+
+Removing a collaborator rotates the document key and re-wraps it for everyone
+who remains ([ADR 0008](adr/0008-end-to-end-encryption-of-sync-and-collaboration.md)
+§8, [ADR 0010](adr/0010-document-keyring-admins-and-revocation.md) §8), so the
+removed device cannot read anything written afterwards. It can still read
+everything it already had: the plaintext `.curvyo` on its own disk, its cached
+updates, and every epoch key it legitimately held. There is no mechanism — in
+this product or in any encryption scheme — that retracts information somebody has
+already decrypted.
+
+This is listed as debt only because it is a gap between what "remove
+collaborator" sounds like and what it does. The customer accepted it explicitly
+("they get to keep the last state they had").
+
+**Resolution:** none available, and none sought. What is actionable is wording:
+the removal confirmation must state in one sentence that the person keeps what
+they already have, and no UI string may say "access revoked" without that
+qualifier. A UX story owns it.
+
+## No forward secrecy, and rotation does not give it
+
+Participants retain every epoch key they have held, deliberately, because the
+relay's stored log and older snapshots are sealed under those epochs and must
+stay readable to the people who were there
+([ADR 0010](adr/0010-document-keyring-admins-and-revocation.md) §9). So a key
+disclosed later still decrypts everything captured under that epoch, and the
+relay's log is exactly such a capture. This remains the largest gap against the
+"state of the art" the customer asked for.
+
+**Resolution:** MLS (ADR 0008 option C) is the destination if group management
+ever becomes a real product area; epochs, per-participant wraps and signed
+membership are the same concepts it formalizes, so the move is conceptual rather
+than inventive. A follow-up ADR, triggered by a story — not by this entry.
+
+## Losing every admin key freezes a document's membership
+
+An admin is the only role that can add, remove or rotate
+([ADR 0010](adr/0010-document-keyring-admins-and-revocation.md) §12), and there
+is deliberately no network path to re-grant admin without an admin key —
+anything that could do so could also be done by a relay operator. If every admin
+of a document loses both keychain and recovery key, the document keeps working
+for its existing members but its membership can never change again. If every
+*member* also loses their keys, the only copy left is an ordinary plaintext
+`.curvyo` on somebody's disk, recovered by copying the file by hand and forking it
+into a new document with a new genesis entry (§13).
+
+**Resolution:** not a code fix — it is the designed worst case. The mitigation is
+social and belongs in the UI: a second admin is a backup, so the share flow must
+push for one at the moment a document is first shared, and the recovery-key
+export must be as hard to skip as ADR 0008 §9 requires. A UX story owns both.
+
+## The keyring's fork resolution is where a bug becomes a security bug
+
+Concurrent admin actions fork the keyring log, and the merge is settled by three
+rules — deny wins, the admin set never empties, highest epoch wins with a hash
+tiebreak ([ADR 0010](adr/0010-document-keyring-admins-and-revocation.md) §5).
+A wrong tiebreak re-admits a removed participant or, in the other direction,
+strands a document with no admin. This is authorization logic, which is the kind
+of code whose failures tests do not stumble over by accident.
+
+**Resolution:** the rules are pure functions over an entry set with no clock and
+no I/O, so small membership graphs can be enumerated exhaustively in tests —
+that, plus the security review slot shared with `curvyo-crypto-core` below,
+before the first collaboration story ships.
+
+## No key recovery for encrypted cloud sync
+
+The per-user sync key lives in the OS keychain with a one-time exported
+recovery key and no escrow
+([ADR 0008](adr/0008-end-to-end-encryption-of-sync-and-collaboration.md) §9).
+A user who loses both has blobs on the server that nobody, us included, can
+decrypt. The design that stops us reading the data is the same design that
+stops us helping. The same recovery key now also covers the device identity
+keys of [ADR 0010](adr/0010-document-keyring-admins-and-revocation.md) §1, so
+losing it costs standing as a participant and an admin as well as readable
+blobs — see the admin-freeze entry above.
+
+**Resolution:** none available without weakening the guarantee. What is
+actionable is UX: the recovery-key export must be impossible to skip past
+accidentally and the consequence must be stated at setup, not in a FAQ. A UX
+story owns that wording, alongside ADR 0007's keychain-fallback message.
+
+## Late joiners depend on a client-produced snapshot
+
+A blind relay cannot compact a CRDT log, so snapshots are sealed and uploaded
+by clients
+([ADR 0008](adr/0008-end-to-end-encryption-of-sync-and-collaboration.md) §6).
+A room nobody has opened since creation has no snapshot and a joiner replays
+the entire update log; the log only shrinks when some client produces a newer
+snapshot and tells the server it may prune, which the server cannot verify.
+Join time and server storage therefore depend on client behaviour.
+
+**Resolution:** a snapshot policy story — when a client seals one (on close, on
+log-length threshold), measured against a real long-lived room. Document growth
+is the related entry below.
+
+## `curvyo-crypto-core` is our code in the path of every byte
+
+The AEAD envelope, the header format and the invite encoding are ours
+([ADR 0008](adr/0008-end-to-end-encryption-of-sync-and-collaboration.md) §4),
+and so are the key wrap, the signed keyring entry encoding, the validity replay
+and the merge rules
+([ADR 0010](adr/0010-document-keyring-admins-and-revocation.md) §14). The
+primitives are not — XChaCha20-Poly1305, X25519 and ed25519 from RustCrypto —
+but the framing, the associated-data binding, the key handling and now the
+authorization logic are, and framing mistakes are the usual way this class of
+code fails. The crate is also the one `*-core` crate the server depends on
+(ADR 0008 §5), so a bug there is a bug on both sides of the wire.
+
+**Resolution:** a focused security review before the first collaboration story
+ships, with fixed test vectors in the crate and a negative test per failure
+mode: wrong document id, wrong epoch, replayed nonce, truncated tag, a wrap
+transplanted to another recipient or epoch, an entry signed by a non-admin, an
+entry signed by an admin who had already been demoted in its own ancestry, and
+a replayed invite claim. Same review slot as the credential-storage fallback
+below and the keyring merge rules above; they share the keychain module.
+
+## Upload capability cannot always be known before trying
+
+Whether a configured credential may push to a provider is checked at connect
+time only where the provider exposes token scopes
+([ADR 0007](adr/0007-asset-library-connector-and-credential-storage.md),
+capability options). Elsewhere the user finds out from a rejected upload, after
+committing to the action.
+
+**Resolution:** none in general — it is the providers' API surface, not ours.
+Per provider, prefer a scope check; where none exists, the error message is the
+mitigation and is a UX concern. For the git sink there is no scope endpoint at
+all without a forge API, so push capability is discovered from a rejected push:
+case C by construction.
+
+## The git sink depends on `gitoxide`'s youngest half
+
+The remote `AssetSink` pushes over the git wire protocol
+([ADR 0007](adr/0007-asset-library-connector-and-credential-storage.md) §14),
+chosen so one implementation serves GitHub, GitLab, Gitea, Forgejo and bare
+self-hosted remotes. Push is the least mature part of `gitoxide`, and the
+fallback — `git2`/libgit2 — is a C dependency with no wasm build and would need
+its own ADR. Two smaller costs come with it: the per-connection clone turns the
+cache of §8 into a working copy that can be left conflicted by a rejected push
+and that the user may also open in their own git tooling, and §10's no-force-push
+rule means some conflicts end in "resolve this yourself" rather than in the
+application.
+
+**Resolution:** measure before the story, not after — push a real file to a real
+Gitea remote and a real GitHub remote over HTTPS with a token, from Linux,
+Windows and macOS. That result decides `gitoxide` or an ADR for `git2`. Golden
+tests run against a local bare repository, which needs no network and covers
+everything except the wire itself.
+
+## Document files grow with edit history
+
+A CRDT document carries operation metadata and tombstones, so a long-lived
+`.curvyo` grows beyond its content and costs more memory when open
+([ADR 0004](adr/0004-persistence-and-cross-machine-sync.md) consequences). Undo
+adds to this rather than shrinking it: an undo is a new forward commit, not a
+rewind ([ADR 0009](adr/0009-concurrent-editing-semantics.md) §1), so
+a long edit-and-undo session grows the log twice over.
+
+**Resolution:** a compaction story using Loro shallow snapshots, with a
+measured threshold. Measure on a real long-edited document first.
+
+## Credential storage has a hand-rolled fallback
+
+Third-party asset-library credentials go in the OS keychain, but where no
+Secret Service exists (common on Linux, the primary platform) the fallback is
+our own Argon2id + XChaCha20-Poly1305 file
+([ADR 0007](adr/0007-asset-library-connector-and-credential-storage.md) §1).
+That is our own crypto-using code holding somebody else's paid-service secrets.
+
+ADR 0008 §7 and §9 put the epoch keys, the per-user sync key and ADR 0010's
+device identity keys in the same store, so the fallback now also decides whether
+a user's documents are readable at all and whether they can still act as an
+admin — a bug there is data loss and loss of document control, not only a
+credential leak.
+
+**Resolution:** a focused security review of that module before it ships, plus
+the redaction rules of §4 checked in review rather than assumed. Drop the
+fallback entirely if a portable alternative appears.
+
+## No local index for large libraries
+
+Per-record files mean a large asset or font collection is thousands of small
+files, listed and searched by walking the directory
+([ADR 0004](adr/0004-persistence-and-cross-machine-sync.md) consequences).
+
+**Resolution:** a rebuildable local index (SQLite in `curvyo-storage-io`,
+never authoritative), once a collection is big enough to measure the problem.
+
+## Canvas performance on Linux/WebKitGTK: measured once, renderer not cached
+
+The shell is Tauri, so on Linux — the customer's primary platform — the canvas
+runs on WebKitGTK, the weakest of the three engines for sustained WebGL2 work
+([ADR 0001](adr/0001-ui-framework-and-canvas-rendering.md), canvas section).
+WebGPU is not reliably available there, so WebGL2 is the baseline. Headless
+rendering for golden-image tests is also assumed rather than proven.
+
+**Status 2026-10-03: measured, PASS** (`specs/0002-path-node-editing/adrs.md`).
+50 000 nodes held about 60 fps under pan/zoom on WebKitGTK. ADR 0001 stands.
+
+**What remains:** the spike drew from a persistent instance buffer. The
+shipped renderer rebuilds, re-tessellates and re-uploads the whole draw list
+on every frame. Slice 4 makes pan and zoom interactive, so a large document
+may stutter where the spike did not.
+
+**Resolution:** cache the draw list by (document version, view scale), so
+that a pan only rewrites the view uniform. A draw list depends on scale and
+never on origin (slice 4 rule). Do this when a real document is measured to
+stutter, not before.
+
+**Measured 2026-10-06 (`unified-object-editing` PR 1, release build, host CPU,
+`Session::draw_list()` only, 100 paths of 50 nodes plus 100 rectangles, all
+selected):** 102 ms per frame at rest before the change, almost all of it
+reading every object out of the document, which the frame did about six times.
+`draw_list` now reads once per frame (18 ms at rest) and a Select drag keeps
+the snapshot it started with, so the 200-object move frame, blue overlay
+included, costs 8.5 ms (`curvyo-editor-wasm/tests/unified_object_editing.rs`,
+the `#[ignore]` benchmark). That meets 50 fps but not the architect's 8 ms
+budget by 0.5 ms, and a frame at rest with no drag still costs 18 ms. The
+cache above needs a cheap document version, a read-only accessor on
+`Document` that PR 1 did not add; with it the 12 ms read disappears from every
+frame, not only from drag frames. The `Session.drag_objects` snapshot assumes
+the document does not change under a Select drag: no remote merge and no undo
+may run during one. Revisit it when sync or undo reaches the session.
+
+**Measured 2026-10-07 (`stroke-and-fill-styling` PR 1, release build, same
+machine, same document):** every object now reads about 13 more keys (the style
+schema, `curvyo-document-core/src/style_codec.rs`). The `unified_object_editing`
+benchmark gives 16.5 to 21.6 ms per frame at rest (main: 16.6 to 17.4 ms on
+this machine) and 13.8 to 15.6 ms for the 200-object move frame (main: 12.1 to
+14.1 ms). A new `#[ignore]` benchmark, `curvyo-editor-wasm/tests/style_read_cost.rs`,
+gives 14 ms per frame at rest for the 200 default-styled objects and 16 ms with
+every style key set on every object (dash, join, cap). That
+is below the 25 ms line the architect set (readiness check, section 5), so the
+draw-list cache stays deferred for now; PR 2 adds fills and dashes, which are
+tessellated every frame, and measures again.
+
+**Measured 2026-12-06 (customer project `patches.curvyo`, 26 500 nodes; `docs/guides/editor-performance.md`).**
+Moving and scaling cost 100 to 280 ms at the release and 0.5 s per undo, not in the drag frames
+(12 to 24 ms, the same as a frame at rest): Loro's value cache of 2 048 containers made every
+whole-document read after a commit decode the snapshot again. Fixed with the cache limit, the
+per-frame path copies of non-Node tools and a per-version memo of the pages; the commit is 22 to 80
+ms now. Still open here: the draw-list cache for a drag (the frame deep-copies and re-tessellates the
+read), an incremental read after a commit, undo of a very large step.
+
+**Update 2026-12-06 (pointer latency, same guide, "Pointer latency").** The cache for a drag is
+built, per object instead of per document version: `curvyo_render_core::ArtworkCache` keeps the
+layers of every plain object of the last frame, and a frame copies them for an object that did not
+change (a drag, the Node tool, a hover, a selection, a pan that brings objects in). A drag frame of
+`patches.curvyo` went from 15 to 30 ms to 1.6 to 9.6 ms, a Node tool frame from 17 to 26 ms to 3 to
+3.6 ms. Still open: the moved object itself is tessellated in every frame (shifting its kept
+vertices for a pure move is not bit-identical to a fresh tessellation), objects with dashes,
+markers or gradients and frames with clip groups are tessellated as before, the frame still
+deep-copies the read once when a live edit swaps objects, and the vertex buffer is built and
+uploaded whole in every frame (`gpu_vertex_upload.rs`; the `cache-vertices` perf variant shows the
+saving for a pan).
+
+**Update 2026-10-10 (`0031-segment-drag-bending` and `0034-pen-path-extension`).** The "cheap document
+version" the cache needs now exists: `Document::version()` (an opaque marker that changes exactly
+when something is committed or merged). The Pen's index of path ends uses it (`Session::with_end_index`
+rebuilds only when the version changes: 45 ms for 5000 open paths, 0.1 ms warm,
+`curvyo-editor-wasm/tests/pen_target_budget.rs`). The draw-list cache itself is still not built. A
+Node-tool drag now keeps the snapshot it started with, like a Select drag (`Session::objects`): a bend
+frame on a path of 5000 nodes costs about 7.6 ms after the first frame
+(`curvyo-editor-wasm/tests/segment_bend_budget.rs`). The same assumption holds: no remote merge and no
+undo may run during a Node-tool drag.
+
+**Update 2026-10-10 (`0035-combine-and-break-apart`).** Combine and Break apart read every selected
+object once and write one commit, so they do not need the cache: with 1000 circles in a rectangle,
+2000 disjoint squares, 500 nested squares or a compound path of 5000 squares a command takes 11 to
+373 ms in a release build (budget 2 s, `curvyo-editor-wasm/tests/combine_interactivity.rs`), and the
+touch and nesting kernel 16 ms for 1001 outlines. The Boolean busy state (two painted frames before
+the call) is shared by both cards of the rail.
+
+**Update 2026-10-11 (`0048-split-compound-path`, `0036-cut-at-crossings`).** Split, Break apart and
+Cut read every selected object once and write one commit, so they do not need the cache either. In a
+release build (budget 2 s): Split of the four generated inputs 15 ms (refused, input a), 137, 153
+and 272 ms; Break apart 98, 115, 136 and 267 ms; Cut of a grid of 50 horizontal and 50 vertical
+lines (5,100 pieces) 237 ms through the session, of which the curve kernel is 0.5 ms; Cut of 400
+overlapping circles (5,928 pieces) 350 ms. The document write dominates, as for Combine.
+Known limits of Cut:
+- Curves that coincide along a stretch (doubled lines, identical circles) are cut at both ends of
+  it, and also at the nodes of the other contour inside it, because shared stretches are found per
+  pair of segments (the line (0,0)-(20,0) under the polyline (0,0)-(10,0)-(20,0) is cut at (10,0)).
+  Chaining stretches across neighbouring pairs in `curve_settle.rs` would fix it.
+- Curves that only come near each other are one cut, also when the contact runs over a node:
+  tangent circles from outside up to a radius of about 15 mm, whatever their rotation, and circles
+  touching from inside. The cut is the middle of the contact, which can lie up to 0.02 mm from the
+  geometric touch point (the curves stay within 0.001 mm of each other along up to half a
+  millimetre there). Bézier circles of a larger radius that touch from outside cross twice by
+  their own rounding (0.027 % of the radius) with a lens thicker than 0.01 mm and are cut at both
+  crossings, 1 mm or more apart for a radius of 60 mm.
+- A curve with a hairpin whose two sides come within 0.002 mm of each other is cut several times
+  near its tip.
+- A self-crossing whose one pass lies within 0.01 mm of a split point of the loop search is taken
+  for the join and dropped.
+- Split, Combine, the Boolean operations and Cut refuse coordinates that are not finite or beyond
+  the kernel's range before any flattening; Break apart needs no arithmetic and only skips its hole
+  flag for such a path. The flattening itself is bounded (at most 262,144 chords per segment), so
+  an unchecked caller cannot allocate without limit.
+- The 10,000-piece limit is checked after the whole kernel run: 2,000 x 2,000 lines produce four
+  million meetings before the refusal. A cap inside `cut_parameters` would return early.
+- UX follow-ups from the review of 2026-10-12: Split's one-piece refusal speaks of holes also for a
+  compound path of overlapping outlines without a hole (only files from other programs hold one;
+  the refusal would need a hole flag); the member boxes of neighbouring pieces that share an edge
+  draw it as a solid line (two dash patterns on one line), which Cut makes common; the red
+  refusal outline is drawn under the blue selection dashes where the two coincide.
+- The curve module has no Bézier clipping, so two very long curves that nearly coincide cost more
+  than the budgets cover.
+
+**Update 2026-10-10 (`0044-editing-quick-wins`, milestone 1): the first half of the cache is built.**
+`Session::objects()` now returns one shared read of every object, kept per `Document::version()`
+(`session/object_cache.rs`); a Select or Node-tool drag still keeps its first read. Every write
+and every merge changes the version, so the cache needs no other invalidation (`New` and `Open`
+build a new `Session`). Frame at rest, `Session::draw_list()`, release build, host CPU, half
+rectangles and half closed paths of eight nodes (`curvyo-editor-wasm/tests/draw_list_cache_budget.rs`,
+`#[ignore]`):
+
+| Objects | Nothing selected, before | after | All selected, before | after |
+|---:|---:|---:|---:|---:|
+| 200 | 2.8 ms | 1.5 ms | 5.0 ms | 3.9 ms |
+| 5,000 | 183 ms | 69 ms | 299 ms | 202 ms |
+| 10,000 | 529 ms | 155 ms | 790 ms | 477 ms |
+
+What is left of a frame at rest with 5,000 objects: about 66 ms tessellating the artwork
+(`build_artwork`, the second half of the cache: key it on version, scale and pixel ratio), and with
+all objects selected about 130 ms for one dashed box per selected object (`select_decoration_input_in`
+and `build_select_draw_list`). Ctrl+A with 5,000 objects is therefore drawn in about 205 ms
+before `0019`'s group box replaces the per-object boxes, which is above the 100 ms of `0044`
+criterion 5. **Measured again on top of the group box (#80, merged): Ctrl+A with 5,000 objects is
+drawn in 11.8 ms (key 0.14 ms plus first frame), a frame at rest with all selected costs 11.8 ms,
+so the artwork cache is not needed for criterion 5 and stays deferred.**
+
+
+**Measured 2026-10-10 (`multi-object-transform`, release build, same machine,
+`curvyo-editor-wasm/tests/multi_object_transform_budgets.rs`):** a straight
+segment (both handles zero) was sent to `lyon` as a cubic with its control
+points on its ends. `lyon` flattens such a degenerate curve into more pieces, and
+into a different number at another position, so the blue outline of a scaled or
+turned selection cost 1.4 times that of a moved one (the architect's
+criterion 48 allows 1.1) and a frame at 200 objects took 6.4 ms. Drawing a
+handle-less segment with `line_to` (`curvyo-render-core/src/stroke.rs`) cuts the
+triangles of the 200-object frame from 88,000 to 36,000, the frame to 4.3 ms,
+and makes scale, rotate and move equal. This also lowers the frame at rest; the
+draw-list cache above is still the larger item. Re-measured with the older
+benchmark (`unified_object_editing.rs`, release, same machine): the 200-object
+move frame is 7.1 ms (was 13.8 to 15.6 ms), so the architect's 8 ms budget of
+`unified-object-editing` criterion 15 is met now; a frame at rest is 15.0 ms.
+
+## `curvyo-ui-core/src/transform_entry.rs` is past the size limit
+
+548 non-test lines (`CLAUDE.md` section 5: about 500). `multi-object-transform`
+did not grow it: its entries are in `group_entry.rs`. Split the number parser and
+`EntryField` from the entry state when the next story touches it.
+
+## The single-object writers accept NaN and infinity
+
+`Document::set_rect_bounds`, `move_anchors`, `translate_objects`, `rotate_object`
+and the `resize_*` commands do not check that the numbers they are given are
+finite: a NaN or an infinity is stored as `null` in the saved file. The gesture
+layer (`ui-core`'s `is_sane`) refuses such results, so no caller produces them
+today. `Document::transform_objects` (`multi-object-transform`) does check, and
+refuses the whole call with `ObjectEditError::NonFiniteGeometry` before it writes.
+Give the older writers the same check when one of them gets a second caller that
+does not go through the gesture layer (ADR 0004, "never write a value that reopens
+as damaged").
+
+## Notes on the multi-object transform (merged with the path tools)
+
+- The cursor over a selected object's outline in a multi-selection stays
+  `default`: the single-object `move` cursor over a selection is not shown for
+  several (`select_cursor.rs`). Not a regression, a gap in criterion 46.
+
+## A path result for a primitive is a conversion: a risk for undo-redo (0020)
+
+`Document::transform_objects` takes a path result for a node that is a primitive now as
+the conversion of a stretch (`specs/0019-multi-object-transform/adrs.md`, decision 8). It
+cannot tell an intended conversion from a stale path snapshot. Today nothing turns a path
+back into a primitive, so it is safe. Once undo restores a primitive while a gesture is in
+flight, a stale path result would silently convert it again. `undo-redo` must cancel the
+gestures in flight, or the conversion must carry an explicit intent.
+
+## One peer's delete refuses a whole multi-object commit
+
+`Document::transform_objects` resolves every object before it writes and refuses
+the whole call if one is gone (`ObjectEditError::NoSuchObject`), so a selection
+transformed while a peer deletes one of its objects is not transformed at all,
+and the maker's drag is lost. A Select drag holds the snapshot it started with
+and no merge runs during a drag today (the `Session.drag_objects` note above), so
+this cannot happen yet. When sync reaches the session, skip missing objects
+instead of refusing (`specs/0019-multi-object-transform/adrs.md`, decision 5).
+
+## The canvas does not react to a `devicePixelRatio` change with no resize event
+
+The fix below sizes the backing store once, at attach and on every
+`ResizeObserver` callback — both read `window.devicePixelRatio` fresh each
+time. What neither one catches: the ratio itself changing with the canvas's
+CSS size unchanged, e.g. dragging the window from a 1x monitor to a 2x one.
+`ResizeObserver` does not fire for that (the element's own box did not
+change), so the backing store stays sized for the old ratio until the next
+real resize — soft again, same symptom as before the fix, just narrower.
+Not observed today: the sandbox this was verified in reports
+`devicePixelRatio` 1 throughout, so this is a code-reading gap, not a
+reproduced one.
+
+**Resolution:** a `window.matchMedia('(resolution: ' + dpr + 'dppx)')`
+listener (re-subscribed each time it fires, since the query string itself
+encodes the old ratio) or, where supported, reading
+`ResizeObserverEntry.devicePixelContentBoxSize` directly instead of
+recomputing `css_size * devicePixelRatio` by hand. Low priority until a
+multi-monitor mixed-DPI report comes in.
+
+## MSAA × HiDPI memory and fill-rate cost is untested at scale
+
+The fix below adds a multisampled offscreen color target sized to the
+canvas's physical (DPR-scaled) backing buffer, recreated on every resize,
+at the highest sample count the adapter's own surface format reports
+supporting (`curvyo-editor-wasm::gpu::choose_sample_count`, preferring 8x
+and falling back to WebGL2's guaranteed 4x floor). On a HiDPI display the
+backing buffer is already up to 4x the pixel count of the equivalent 1x
+canvas (`devicePixelRatio` 2 → 2x width × 2x height); 8x MSAA on top of
+that is a further 8x the color-attachment memory and fill-rate cost at the
+GPU level, on exactly the weakest of the three engines this product targets
+([ADR 0001](adr/0001-ui-framework-and-canvas-rendering.md), canvas
+section). The canvas-perf spike's 50 000-node measurement
+(`specs/0002-path-node-editing/adrs.md`) predates both this slice's MSAA and
+its `devicePixelRatio` fix, so it says nothing about this combination —
+untested on real WebKitGTK hardware at any DPR above 1 or at 8x specifically
+(which `WebKitGTK`'s own GL stack may or may not expose — unverified; the
+capability query means the code degrades gracefully either way, but the
+*cost* of whichever count it picks is what is unmeasured), and today's
+pan/zoom is not yet interactive enough for a live stress test to mean much
+either way.
+
+**Resolution:** re-run the 50 000-node canvas-perf spike on WebKitGTK at
+`devicePixelRatio` 2 once `canvas-navigation-and-selection` (slice 4) makes
+pan/zoom interactive — the same spike shape, two more input dimensions
+(DPR, MSAA, and now whichever sample count `choose_sample_count` actually
+picks on that hardware). If it fails, the fallback lever is
+`curvyo-editor-wasm::gpu::PREFERRED_SAMPLE_COUNTS`: drop the 8 from the
+list (falls back to the 4x floor, still anti-aliased, a fraction of the
+cost) or make the choice DPR-conditional (e.g. no MSAA once the backing
+buffer is already oversampled past some ratio) before reaching for anything
+more invasive.
+
+**2026-10-08 (`stroke-and-fill-styling` PR 2):** the render pass now has a
+`Depth32Float` attachment with the same sample count as the color target (a
+render pass refuses a mismatch), and the sample count is chosen among those
+supported by both formats. That roughly doubles the memory of the multisampled
+target again (4 bytes per sample for depth against 4 for color). Not measured on
+the customer's WebKitGTK machine; the lever is unchanged
+(`PREFERRED_SAMPLE_COUNTS`). It buys single coverage per paint layer: a
+translucent stroke with a join or a self-crossing is painted once per pixel
+instead of blending twice at every node.
+
+## MSAA has a sharpness ceiling Inkscape's Cairo backend does not
+
+The customer compared this slice's lines directly against Inkscape's and
+found them "noticeably" less crisp even after the 4x-then-8x MSAA fixes
+above (`gpu::choose_sample_count`). This is expected, not a bug still to
+find: MSAA resolves edge anti-aliasing at a fixed number of sample
+positions per pixel, however high (8x is this fix's own ceiling, and the
+highest `wgpu`'s `TextureFormatFeatureFlags` enumerates at all — see the
+WebGPU note below); Inkscape's Cairo backend rasterizes with analytic/
+coverage-based anti-aliasing, computed on a much finer subpixel grid —
+not literally unlimited, but far more coverage levels than 8x MSAA
+samples, which is what reads as smoother at the same logical line width.
+Raising the sample count (8x, the max this fix reaches) narrows the gap
+but cannot close it.
+
+**Resolution, two options, left to a future spike to measure and choose
+between, not decided here:**
+- **Supersampling** — render the whole frame at a higher resolution (e.g.
+  2x the backing buffer in each dimension) and downsample to the display
+  size, approximating analytic coverage far more closely than a fixed
+  MSAA sample grid, at the cost of the same multiplied fill-rate/memory
+  concern the entry above already flags, now squared with MSAA stacked on
+  top.
+- **Shader-side analytic edge AA** — a distance-based fringe computed in
+  the fragment shader (the technique NanoVG uses), which needs no extra
+  resolution or multisampled target at all and runs on plain WebGL2, at
+  the cost of reworking the stroke tessellation to carry the extra
+  per-vertex data (or a signed-distance field) the shader needs.
+
+Either is a separate story: both change the render pipeline's geometry or
+output-texture handling, not a one-constant tweak, and should be scoped
+and measured against each other before picking one, rather than folded
+into a bug-fix PR.
+
+**WebGPU note:** this product's `wgpu` instance is GL-backed only
+(`Backends::GL`, `gpu.rs`) — `choose_sample_count`'s 8x finding is
+specific to that backend/adapter. The WebGPU spec itself only guarantees
+`sampleCount` 1 or 4 are supported everywhere; 8x (and any count above 4)
+is adapter-optional and gated behind the
+`TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES` feature. If `Backends::BROWSER_WEBGPU`
+is ever added as a target alongside or instead of GL, `choose_sample_count`
+needs re-checking against that spec floor — either cap the preference list
+at 4x for that backend, or explicitly request
+`TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES` in `request_device` and keep
+querying as today.
+
+## The quality gate covers only half the product
+
+`CLAUDE.md` §7 describes a Rust-only gate, but ADR 0001 adds a TypeScript
+frontend and an npm dependency tree. `cargo deny` cannot see npm licenses.
+
+As of `project-file-foundation` the frontend exists and carries `oxlint` and a
+`tsc -b` build step, both runnable by hand and neither wired into any gate.
+There is no formatter check, no test runner, and no npm license or audit check
+at all — so the frontend's dependency tree is the one part of the product that
+no allow-list has ever been applied to.
+
+**Resolution, partly done (`chore/ci-gate`):** `.github/workflows/ci.yml` now
+runs `tsc --noEmit`, `oxlint` (via `npm run lint`), and an npm license check
+and `npm audit` with an allow-list mirroring ADR 0006 §2 (plus the
+npm-ecosystem-specific permissive licenses the real tree has —
+see the workflow's own comment). What that workflow still does *not* cover,
+because nothing is configured for it yet: Prettier (no config file exists),
+`vitest` and Playwright (no test runner is wired up — the frontend has no
+tests to run). Each needs its own setup story before it can be a gate step.
+The lead still needs to amend `CLAUDE.md` §7/§8 to describe the new gate
+commands once accepted; that line in this entry is deliberately left for the
+lead to action, not for a chore PR to do on its own.
+
+## Accessibility is partly ours to build
+
+The engine supplies the DOM accessibility tree, keyboard behaviour, text input
+and IME, and `ui-ux-pro-max`'s `react`/`shadcn`/`html-tailwind` data applies
+directly — a large improvement over the rejected Rust-GUI options. What is
+still ours: the canvas itself is one opaque element to a screen reader, and
+selection, node editing and tool state have no accessible representation
+([ADR 0001](adr/0001-ui-framework-and-canvas-rendering.md) §4).
+
+**Resolution:** `docs/design-system.md` states the canvas accessibility
+strategy (DOM overlays for handles and text, keyboard-only node editing)
+before the first canvas story, and UI review checks it.
+
+## Sketch solver transitively uses unmaintained paste
+
+[ADR 0025](adr/0025-sketch-core-and-solver.md) pins ACS 0.1.19 after native/WASM
+geometry, hard-constraint and pointer-performance validation for story 0066.
+Its dependency chain is `acs-solver 0.1.19 -> nalgebra 0.33.3 -> simba 0.9.1 ->
+paste 1.0.15`. [RustSec RUSTSEC-2024-0436](https://rustsec.org/advisories/RUSTSEC-2024-0436.html)
+classifies paste as informationally unmaintained and lists no patched version.
+The pinned nalgebra requires Simba 0.9, which unconditionally requires paste 1.0;
+newer Simba 0.10 cannot replace it within those version constraints. Disabling
+features does not remove this dependency.
+
+**Resolution:** acknowledge only this advisory ID in `deny.toml`, consistent with
+the existing informational-transitive policy below. Licence, source, wildcard
+and other advisory checks remain active. Revisit on ACS/nalgebra upgrades and
+remove the exception when their compatible dependency tree replaces paste.
+Changing the numerical backend requires repeating the independent constraints,
+native/WASM parity and performance evidence; a local fork is not introduced for
+this maintenance advisory. Any future vulnerability advisory is checked normally.
+
+## Four transitive dependencies are unmaintained, with no safe upgrade
+
+`cargo deny`'s first real run (`project-file-foundation`, the first slice to
+pull in `loro` and `tauri`) surfaces four RustSec "unmaintained" advisories,
+none with a fix we control: `im` (RUSTSEC-2026-0248), `sized-chunks`
+(RUSTSEC-2026-0251) and `bitmaps` (RUSTSEC-2026-0247), all pulled in by
+`loro-internal`'s persistent-map use; and `proc-macro-error`
+(RUSTSEC-2024-0370), pulled in by `glib-macros` via Tauri's Linux WebKitGTK
+stack (`gtk`/`glib`). None are security vulnerabilities — "unmaintained"
+only — and none have an upstream successor `loro` or `gtk-rs` has adopted
+yet.
+
+**Resolution:** acknowledged explicitly in `deny.toml`'s `[advisories]`
+`ignore` list, each with the RUSTSEC id and this rationale, rather than
+silently passing or silently failing CI. Re-check at each `loro`/`tauri`
+upgrade: `im` has a maintained fork (`imbl`) loro could adopt, and
+`glib`/`gtk-rs` could move off `proc-macro-error` independently of us. Revisit
+when either upstream does, or when a real vulnerability (not just
+"unmaintained") lands in one of these four.
+
+## `curvyo-document-core` needs a JavaScript host on `wasm32`
+
+The crate builds clean for `wasm32-unknown-unknown`, and that build does not
+mean what it looks like it means. `loro` → `loro-internal` pulls
+`getrandom 0.2` with its `js` feature enabled, which brings `js-sys` and
+`wasm-bindgen` into the crate's wasm dependency tree; declaring `loro` with
+`default-features = false` does not prevent it. In the browser this is free —
+ADR 0001's target *is* a JS host. In a wasm host without JavaScript it is fatal
+at instantiation, and ADR 0005's `wasmtime` plugin guests are such a host,
+reaching this crate through `curvyo-plugin → curvyo-document-core`
+([ADR 0011](adr/0011-workspace-and-crate-layout.md) consequences, "Every plugin
+guest currently carries Loro").
+
+ADR 0011 §6's ban list (`rayon`, `tokio`, …) is the wrong instrument here,
+because the build succeeds: nothing fails until something tries to run the
+module outside a browser.
+
+**Resolution:** two parts, neither urgent until the plugin-host story.
+`curvyo-model-core` ([ADR 0011](adr/0011-workspace-and-crate-layout.md) §8,
+option D) is the structural fix and now has a second, sharper trigger than
+guest binary size — a plugin guest that needs units and paths but not the CRDT
+would carry neither Loro nor a JS requirement, and the extraction is a `lib.rs`
+re-export plus a short ADR. `.github/workflows/ci.yml` (`chore/ci-gate`) does
+**not** yet assert anything about `getrandom`/`js-sys`/`wasm-bindgen`
+presence — its ban-list job only checks the ADR 0011 §6 names (`rayon`,
+`tokio`, `reqwest`, `keyring`, `gix`/`gitoxide`, `mio`, `socket2`), which this
+entry's own text above says is "the wrong instrument" for this case anyway.
+A `getrandom`/`js-sys`/`wasm-bindgen` presence check, with its own recorded
+allow-list, is still to be written — part of the plugin-host story, not
+before it.
+
+## Windows and macOS tests run nightly only (customer decision 2026-10-09)
+
+The host gate (fmt, clippy, nextest) runs on Windows and macOS only in the
+nightly run of `.github/workflows/ci.yml` (`schedule`, or `workflow_dispatch`
+by hand), never on pull requests or pushes to main. Both platforms are not in
+focus yet, so a break there is found the next morning, not at merge time, and
+may sit red until someone fixes it. Every PR runs the ubuntu host gate, all
+wasm32 jobs, frontend, deny, doc and the boolean budgets.
+
+GitHub branch protection must not list `rust-host-gate (windows-latest)` or
+`rust-host-gate (macos-latest)` as required checks: they never report on a PR,
+so a required check would block every merge.
+
+**Resolution:** move them back to the PR matrix the day Windows or macOS
+matter for a release (change the `os` expression of `rust-host-gate` in
+`ci.yml`), after fixing whatever the nightly run has collected by then.
+
+## The build needs a local workaround on at least one machine
+
+`.cargo/config.toml` carries `RUST_MIN_STACK = "134217728"` because `rustc`
+overflows its default thread stack on this slice's dependency trees (`loro`,
+Tauri's Linux `webkit2gtk` stack). It is committed deliberately: it is a
+property of the dependencies, not of one machine, and a developer who hits the
+segfault should not have to rediscover the cause.
+
+Build parallelism is the part that does not belong in shared configuration.
+Pinning `jobs` repo-wide slows every machine and every CI runner to work around
+one sandbox, so it is set per-machine via `CARGO_BUILD_JOBS` instead.
+
+**Resolution:** drop `RUST_MIN_STACK` at the next toolchain upgrade that no
+longer needs it — check by removing the line and building `curvyo-app`. If a
+future toolchain still needs it, it stops being a workaround and becomes a
+documented build requirement in the README.
+
+## `shadcn` pulls a vulnerable `braces` through its own codegen tooling
+
+`npm audit`'s first real run (`chore/ci-gate`, standing up the CI workflow)
+surfaces one high-severity advisory,
+[GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm)
+(stack-exhaustion denial of service in `braces`), reached through
+`shadcn` → `@shadcn/registry` → `fast-glob`/`ts-morph` → `micromatch` →
+`braces`. `shadcn` the *package* is not fully inert at runtime —
+`frontend/src/index.css` does `@import "shadcn/tailwind.css"`, so its CSS
+entry point is part of the shipped bundle — but the *vulnerable* chain
+(`@shadcn/registry`'s `fast-glob`/`ts-morph`/`micromatch` glob-scanning,
+used only by the `npx shadcn add ...` component-scaffolding CLI) is never
+reached by importing a static stylesheet, so the real exposure is still low.
+Separately, `frontend/package.json` lists `shadcn` under `dependencies`
+rather than `devDependencies`, which is almost certainly a misclassification
+and is why `npm audit --omit=dev` does not exclude it either. The only fix
+npm offers (`npm audit fix --force`) downgrades to `shadcn@1.0.0`, a breaking
+change not evaluated here.
+
+2026-11-17: `npm audit fix` updated `@hono/node-server` and `fast-uri` in the
+lockfile. [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
+(`picomatch` ReDoS) sits in the same scaffolding chain; its only fix is a
+breaking `vite` downgrade, so it is allowlisted next to the `braces` one.
+Re-check when `shadcn` or `picomatch` update.
+
+**Resolution:** acknowledged explicitly in `.github/workflows/ci.yml`'s
+`audit-ci --allowlist` for this one advisory ID, with this rationale,
+mirroring `deny.toml`'s `[advisories]` `ignore` pattern — not silently
+passing or silently failing CI. A real fix is two separate, smaller
+decisions, neither done here because this is a CI-only change: move
+`shadcn` to `devDependencies` (a one-line `package.json` edit, if nothing at
+runtime actually needs it — worth checking first), and separately decide
+whether to take the breaking `shadcn@1.0.0` upgrade or wait for a non-major
+fix. Revisit when either lands, or when `npm audit` surfaces a *different*
+advisory against this allowlist entry (which would mean the allowlisted ID
+no longer matches what's actually there).
+
+## `Session` is one module past the size limit
+
+`curvyo-editor-wasm/src/session/mod.rs` has about 730 lines of non-test
+code on `main` and about 800 after `object-transform`, against the ~500-line
+limit in `CLAUDE.md` §5. Each slice adds its tool's binding, readout and
+decoration input there. Per-tool files already exist (`session/select.rs`,
+`session/shapes.rs`), so the split is mechanical: move the live readout and
+the decoration-input assembly into their own submodules. Not done in a
+feature PR because it touches every tool's binding at once.
+
+The same PR splits `curvyo-ui-core/src/transform_handle_layout.rs` (about
+550 lines of non-test code after `object-transform`). It holds two
+responsibilities: transform-handle layout and hit test, and the resize/
+rotate drag arithmetic (`ResizedBox`, `resize_local_box` and its helpers,
+`resize_anchor_local_position`, the stroke/radius and polygon/star factors,
+`rotate_pivot`, `rotate_delta_angle`, `scaled_and_floored`). Move the
+arithmetic into a sibling module used by `transform_drag.rs`; a pure move,
+no behaviour change.
+
+**Resolution:** a `chore/` PR after `object-transform` merges and before
+the next slice that adds a tool. Revisit if a slice needs `mod.rs` above
+900 lines first. *2026-10-06 (architect):* `mod.rs` is at about 840 lines of
+non-test code on `main`. The split is now task 1 of whichever of
+`object-transform-refinements`, `0007-stroke-and-fill-styling` and
+`advanced-selection` starts first, as a pure-move commit. The module list
+is in `specs/0008-object-transform-refinements/adrs.md` ("split the oversized
+modules first").
+
+**Done (2026-10-06, `object-transform-refinements` task 1, a pure-move
+commit):** `session/mod.rs` is under 500 non-test lines (Node and Pen glue,
+the live select preview, `draw_list` and the open-error text moved to
+`session/node.rs`, `pen.rs`, `select.rs`, `draw.rs`, `open_error.rs`), and
+`transform_handle_layout.rs` keeps layout and hit test while the arithmetic
+is in `transform_math.rs`. Left open, after the refinements: `select_tool.rs` (about 530
+non-test lines), `transform_drag.rs` (about 505), `transform_math.rs` (about
+527) and `curvyo-editor-wasm/src/wasm_api.rs` (about 770, 154 of them added
+here by the entry, hint and modifier surface) are over or at the ~500-line
+limit. The typed entry and double-click dispatch already moved to
+`select_tool/entry.rs` and `transform_commit.rs`; `advanced-selection`, which
+reworks the press dispatch, is the slice that brings `select_tool.rs` under
+500, and splits `wasm_api.rs` by tool alongside its new calls.
+
+*2026-10-06 (architect, `unified-object-editing`):* that feature's PR 1
+task 1 is a second pure-move prelude for the files left over after the
+refinements: the Select preview accessors out of `select_tool.rs` into
+`select_tool/preview.rs`, `resize_primitive` and `pin_*` out of
+`transform_drag.rs` into `transform_primitive.rs`, the skew arithmetic out of
+`transform_math.rs` into `skew_math.rs`. Its new code goes into new modules
+(`param_handles.rs`, `param_edit.rs`, `param_entry.rs`, `select_bar.rs`) and
+its new wasm calls into `wasm_select_bar.rs`, so none of the over-limit files
+grows. PR 2 removes about 80 lines from `wasm_api.rs` and most of
+`session/shapes.rs`. See `specs/0009-unified-object-editing/adrs.md`, "size limits".
+
+*2026-10-06 (implementer, `unified-object-editing` PR 1, "Left open" after the
+story):* `select_tool.rs` is 375 non-test lines (the handle queries moved to
+`select_tool/handles.rs`), `transform_drag.rs` about 380, `transform_math.rs`
+about 435, `session/mod.rs` 510 (it gained the `drag_objects` field) and
+`curvyo-editor-wasm/src/wasm_api.rs` 779 (the Select bar's calls are in
+`wasm_select_bar.rs`; PR 2 removes about 80 lines here).
+
+*2026-10-06 (implementer, `unified-object-editing` PR 2):* the shape tools are
+creation-only. `session/shapes.rs` is 170 non-test lines, `session/mod.rs` 499,
+`curvyo-editor-wasm/src/wasm_api.rs` 760 (about 20 lines less than the
+expected 80: the Select bar's calls were already in `wasm_select_bar.rs`, and the
+two new surfaces `double_click -> bool` and the polygon/star setters stayed),
+`select_tool.rs` 379, `transform_drag.rs` 379. Only `wasm_api.rs` is still over
+the ~500-line limit; splitting it by tool stays with `advanced-selection`.
+
+*2026-10-07 (architect, `0007-stroke-and-fill-styling` readiness check):* two
+more files are over the limit and are not in the list above:
+`curvyo-editor-wasm/src/gpu.rs` (695 non-test lines, wasm32-only so untestable
+natively) and `frontend/src/hooks/useEditorSession.ts` (1409 lines). `0007`
+does not grow either: its pipeline and depth code goes into `gpu_pipeline.rs`
+and `gpu_paint.rs` after a pure-move first task, and its panel state into a new
+`useStylePanel.ts`. `session/mod.rs` is at 499, so `0007` PR 3 starts with a
+pure move of the tolerance helpers to `session/tolerances.rs`.
+
+**Done (2026-10-08, `advanced-selection` task 1, a pure-move commit):**
+`curvyo-editor-wasm/src/wasm_api.rs` is 290 lines. The calls moved into one
+`impl WasmSession` block per tool or concern: `wasm_navigation.rs`,
+`wasm_node_tool.rs`, `wasm_select_tool.rs` (with `TransformEntryView`),
+`wasm_shape_tools.rs` and `wasm_render.rs`, next to the existing
+`wasm_select_bar.rs`, `wasm_keys.rs`, `wasm_move.rs`, `wasm_move_entry.rs` and
+`wasm_properties_panel.rs`. `select_tool.rs` is 412 non-test lines
+(the marquee, lasso and cycle are in `select_tool/gesture.rs` and
+`select_tool/cycle.rs`). Left open: the test module of `select_tool.rs` is
+about 2,000 lines; the ADR suggested moving it to `tests/`.
+`curvyo-editor-wasm/src/session/select_view.rs` is at 497 non-test lines: the
+next addition there needs a split first (decorations, cursor and hint, readout).
+
+## Two `hostile_*` tests take minutes in a debug build
+
+*2026-10-08 (`advanced-selection` review).* `acceptance_unified_editing::
+hostile_degenerate_and_extreme_geometry_draws_and_hit_tests_without_panicking`
+and `acceptance_shape_center_tester::hostile_pointer_values_through_session_never_panic_and_keep_the_file_openable`
+are slow on `main` too (measured on a clean checkout of `744dfad`, 4 test
+threads: 191 s for the pair, the first about 190 s and the second about 100 s).
+On the `advanced-selection` branch the pair takes 275 s: the degenerate-geometry
+test presses at random points, moves past the dead zone and releases at the
+press point, which is now a zero-area touch marquee that selects the huge
+rectangles under that point, so later draws include their boxes and handles. No
+production path got slower. Neither test was changed. Proposal for a `chore/`
+PR: cut the value grids to a representative subset, or move the full sweep to a
+release-mode job.
+
+## Notes for the next parts of `stroke-and-fill-styling` (from the PR 1 review, 2026-10-08)
+
+- **Stroke width has no upper bound** (only "finite and above zero" is checked,
+  in the style codec and the resize commands). PR 2's dash and render code must
+  guard against overflow: a huge width times a dash ratio, a huge tessellation
+  size, a width that makes the dash count or the vertex count explode.
+- **`commit_resize` and `commit_gesture` still do `let _ = document.resize_*`.**
+  A resize the document refuses (now also for an invalid width) silently drops
+  the geometry resize. Unreachable today, because the sizes and the stroke
+  factor are validated before the call, but PR 2 should handle the `Result`.
+**2026-10-08 (`stroke-and-fill-styling` PR 2):** `gpu.rs` was 695 lines; its
+shader, vertex shape, screen transform, pipeline and MSAA target moved to
+`gpu_pipeline.rs` (a pure move, `gpu.rs` is now about 470 lines with the depth
+attachment), so the depth state goes there. The editor
+lines' white casing makes the white-triangle counts of older tests depend on
+box size; those tests count fans only (`white_count` in
+`acceptance_unified_editing.rs`).
+
+**2026-10-08 (`stroke-and-fill-styling` PR 2 review):**
+
+- **A straight corner-anchor segment is tessellated by its length.** A path
+  segment between two corner anchors is a cubic with zero handles, and `lyon`
+  flattens it into a number of line segments that grows with its length at the
+  display tolerance: a segment of 1e9 mm yields about 0.8 million triangles,
+  1e15 mm about 58 million, and 75 to 190 s of CPU. File validation bounds
+  numbers to finite values only. A stroke of a huge coordinate range, or a
+  zoom far out over one, is a way to hang a frame. Resolution: emit a straight
+  segment as one line (`line_to`) when both handles are zero, and clip the
+  tessellated outline to the visible rectangle before tessellating.
+- **Hover now runs the whole press check on every pointer move.**
+  `Session::select_hover` calls `classify_press` (handles, centre handle, the
+  selected box, then `hit_test_object`). Both object tests now reject by an
+  allocation-free bound first (a path's control box, a primitive's frame
+  circle), which took 1000 filled objects from over 100 ms per hover in a
+  debug build on the Windows runner to about 27 ms locally; the rest is
+  `Session::objects()` reading every object out of the document on each move
+  (the draw-list cache item above), and a surviving object still builds its
+  outline twice. Fine at today's object counts. When
+  `advanced-selection` adds the cycle list, compute each object's outline once
+  per call, and reject by a cached bounding box first.
+
+**2026-10-08 (`stroke-and-fill-styling` PR 3):**
+
+- **`session/mod.rs`** is under the limit again after the tolerance helpers
+  moved to `session/tolerances.rs` (a pure move). The panel's glue is
+  `session/style.rs` and `session/style_view.rs`; `useEditorSession.ts` gained
+  one counter and one accessor (`syncRevision`, `getSession`) and the wider
+  `isFormControl` list, nothing else.
+- **There is no frontend test runner.** The panel's rules are in Rust and
+  tested there (`curvyo-ui-core/tests/style_panel.rs`,
+  `curvyo-editor-wasm/tests/style_panel_session.rs`); what stays in the DOM
+  (field text and caret, focus return, the picker's HSV state, the collapse tab)
+  was checked by hand in the Browser pane. A `vitest` setup would let the
+  picker's hue-keeping and the typed-field rules be pinned; it is a new
+  dependency and a new CI step, so it is left to a story that needs it.
+- **`ToolRail` and `ToolbarSwitch` keep their own inline `Tooltip`.** The
+  design system says they become the one `ui/tooltip.tsx` wrapper; PR 3 adds the
+  wrapper for the panel and does not touch the two older users.
+- **Opening or closing the panel announces its width change to the viewport**
+  (`Viewport::keep_origin_for_width_change`), because the existing resize keeps
+  the view's centre (`canvas-navigation-and-selection` criterion 10) and would
+  move the document by half the panel width. A resize that does not match the
+  announcement is an ordinary window resize.
+- **Who writes the UI text.** Rust builds the Style panel's subject line
+  ("3 rectangles"); a refused typed value comes back as a code (`hex`,
+  `percent`, `width`, `dash`, `count`) and the host owns the message. The rule from here on:
+  Rust sends codes and counts, the host owns all other strings, so a later
+  localisation touches one layer. The subject line stays as the one exception
+  until a localisation story moves it.
+
+**2026-10-08 (`stroke-and-fill-styling` PR 4):**
+
+- **`DrawList` and `Vertex` live in `glyphs.rs`**, a module about decoration
+  glyph geometry. Moving them to a `draw_list.rs` is the cleaner end state.
+- **`curvyo-ui-core/src/session/transform_entry.rs` is 548 lines**, over the
+  500-line rule, and is not split by `multi-object-transform` (found in the
+  2026-10-08 architect review). Split typed-entry parsing from the entry state
+  when the next story touches it.
+- **A frame at rest costs 14 to 18 ms at 200 objects** (measured 2026-10-08):
+  almost all of it is reading every object and rebuilding the draw list, so the
+  cost grows linearly and reaches roughly 0.7 to 0.9 s at 10,000 objects. A
+  draw-list cache keyed on the document revision would remove it; it is a
+  separate `chore/` and a precondition for any interactive 10 fps target above
+  a few thousand objects. `multi-object-transform` gates only the group box
+  (under 20 ms at 10,000 objects) and reports the rest.
+
+## The rail's width is written in three places, and `node_tool.rs` is past the size limit
+
+*2026-10-10 (`path-tools`, architect review).* The width of the two rail columns exists as
+`--rail-right: 116px` (`frontend/src/index.css`), as the tooltip offsets 66 and 10
+(`frontend/src/components/railCard.ts`) and as `DOCUMENT_INSET_PX` 128
+(`curvyo-ui-core/src/viewport.rs`). `frontend/tests/railWidth.test.ts` pins the three against each
+other, so a third column (`0023`, `0036` to `0038`) fails a test instead of drifting. A single
+source would have to cross the Rust and TypeScript boundary (a build step or a value passed from the
+session); not worth it for one number.
+
+`curvyo-ui-core/src/node_tool.rs` has about 825 non-test lines (781 before `0031-segment-drag-bending`,
+which added the bend drag, 44 lines). It already held the node drag, the handle drag, the marquee
+and the segment selection. The Pen's commit planning moved out of `pen_tool.rs` into
+`pen_tool/commit.rs` in the same slice (`pen_tool.rs` is now about 390 non-test lines). Splitting the
+Node tool's drag kinds into submodules is mechanical and belongs to the next slice that touches
+`node_tool.rs`.
+
+*2026-10-10 (`path-tools`, UX review).* Two places where the specs are ahead of the code or the code
+reads differently from the notes: (1) `0035` criterion 15 and its UX notes describe a group selection
+box with handles around the pieces after Break apart; `0019-multi-object-transform` is not built, so
+a multi-selection shows only the dashed member boxes (note for the PO: reword the sentence or ship
+`0019` first). (2) The Properties panel's subject line says "2 paths" for a compound path plus an open
+path (a compound path counts as a path); the notes expect "2 objects" for a mix. Cosmetic; the rule
+lives in `ui-core/src/panel_content.rs`. Also accepted as specified: Path notices cover the first row
+of the Select bar (click-through, 3 s or 8 s).
+
+
+**2026-10-09 (`0017-style-panel-rework`):**
+
+- **`legacy_fill.rs` reads past a feature that no longer exists.** A version-7
+  file written by the `0007` PR 4 build can hold `fill_kind` and `fill_stops`.
+  The document reads such a fill as off and drops both keys on the next fill
+  write (`specs/0017-style-panel-rework/adrs.md`, decision 1). The module, the
+  validation of `fill_kind` and `tests/fixtures/legacy_gradient_v7.curvyo` go
+  when no such file can still exist (for example once a file conversion step has
+  run over every customer project). Since `0124` the gradient fill is back as a new design
+  (`fill_paint` `gradient`, `fill_gradient`, `fill_gradient_stops`), so these are no longer
+  the only place the word "gradient" appears in the code; they remain the only reader of the
+  old keys.
+
+**2026-10-09 (`0018-stroke-markers`):**
+
+- **Marker placement lives in `render-core` at display tolerance.** Spaced
+  markers are measured with `lyon` at `min(display tolerance, 0.01 mm)` and drawn
+  every frame with the rest of the artwork (no cache). If SVG export of Spaced
+  markers (SVG has no equivalent) or a manufacturing use (open question 5 of the
+  spec) needs the same positions, the placement function moves to a core crate
+  both can reach.
+- **Markers are not part of the selection box, hit tests or bounds** (criterion
+  18): a marker may stick out of the box. A marker that matters for a cut job is
+  a `manufacturing-roles` decision.
+- **At most 500 markers per slot of one outline and 50,000 per frame are drawn**;
+  past the frame budget further markers are skipped, never the stroke.
+- **A compound path applies its markers to each outline** (each outline is closed
+  in practice, so only Middle shows); the spec does not say more.
+
+## Open points of `0044-editing-quick-wins` (select all and keyboard nudge)
+
+*2026-10-10 (architect review of #87).*
+
+- **A held nudge writes about 30 commits per second.** Until `0020` joins them into one step,
+  each key-repeat event is one `translate_objects` commit (ADR 0014 §2 is Proposed). With 1,000
+  objects selected one event costs 34 ms in a release build (`draw_list_cache_budget.rs`), more than
+  the 33 ms between two repeat events, so repeats can queue and the objects keep moving after the
+  key is released. The oplog also grows by one commit per event (see "Document files grow with
+  edit history"). **Resolution:** `0020` calls `Document::continue_step()` at the marked place in
+  `curvyo-ui-core/src/nudge.rs` (`nudge()`); if a selection of thousands still lags, coalesce the
+  repeat events of one frame in the frontend.
+- **The "Too far from the document. Nothing was changed." text uses the key hint chip.** The
+  canvas notice slot of `0020` (UX notes) does not exist yet. **Resolution:** move the text there
+  when `0020` builds the slot (`frontend/src/hooks/useEditorSession.ts`, `KEY_HINT_TEXT`).
+- **The object cache holds one full snapshot of every object for the life of a session**
+  (`session/object_cache.rs`, an `Arc<[ObjectSnapshot]>` that is replaced, not freed, when the
+  document changes). For 10,000 objects that is the size of the document twice while a frame
+  works on the previous read. Fine at today's sizes; the second half of the draw-list cache (the
+  tessellated artwork) should replace the snapshots with a cheaper index.
+- **The reads after Ctrl+A with 5,000 objects were quadratic (fixed in `fix/panel-reads`).**
+  `select_bar_state` took 114 ms, `style_panel_view` 127 ms, `path_availability` 12 ms and
+  `boolean_availability` 6 ms, because each selected id was looked up with a scan of all objects
+  (and `operands_in_order` scanned the selection once per object). `objects_with_ids`
+  (`curvyo-ui-core/src/object_selection.rs`) now resolves the ids in one pass; the four reads
+  together cost 5 to 9 ms, the slowest 4.4 ms
+  (`each_panel_read_stays_within_a_frame_with_five_thousand_selected_objects`). What remains is the
+  first read after any document change, which rebuilds the object cache: about 35 µs per object,
+  so roughly 180 ms with 5,000 objects after a write (the "first frame" of the table above).
+  **Resolution:** the second half of the draw-list cache, or an incremental object cache that
+  re-reads only the objects a commit touched.
+- **The nudge readout can cover a handle of a single small object** (UX review of #87): the chip,
+  16 px right of and below the centre, covers the bottom-right corner-radius knob of a 21 mm
+  rectangle for up to 800 ms. Cosmetic. **Resolution:** do not draw the parameter handles while a
+  nudge readout shows, or move the chip off the knob.
+- **The canvas has no visible focus ring** (`outline-none`), although Ctrl+A and the arrows depend
+  on canvas focus: after a click on a panel control they do nothing until the canvas is clicked or
+  tabbed to, with no cue. Existing behaviour, made more visible by `0044`. **Resolution:** a
+  separate story for a canvas focus indicator.
+
+
+## The user formats file depends on the built-in list (0045)
+
+`document-formats.toml` is validated against the built-in formats (`0045` criteria 4c and 5:
+ids and sizes are unique across built-in and user entries). A later release that adds a
+built-in format with the id or the size of a maker's format, or removes a built-in group id that
+the file appends to, turns a valid user file into the broken-file state, and every edit is locked.
+Nothing triggers this today; `0045` Question 2 B (shipping a Laser or Embroidery group)
+would. **Resolution (before the first built-in addition):** built-in group ids are never removed;
+decide with the product owner how the loader resolves a user and built-in collision (for example the
+user's duplicate is hidden with a notice and the built-in wins); add a test against a "future"
+built-in list.
+
+## 0043 and 0045 review leftovers (2026-10-10)
+
+- **Segmented groups do not select on the arrow keys** (the `ToggleGroup`s and the preset strips): the
+  arrows move focus and Space presses, while `0030` and `0015` say "arrows move and press". Same on
+  `main`; one decision for all groups (UX review N9).
+- **`describe_error` builds UI sentences in `curvyo-document-core`** (`format_library_file.rs`); `0045`
+  `adrs.md` decision 7 puts messages in `ui-core`. It moves next to `import_refusal` together with
+  "Could not save your formats: ..." (now composed in `useFormats.ts`). Not done in the slice because
+  the tester's tests import it from `document-core`; move it with those imports.
+- **Tab strip tooltips open to the left** over the other tab; `side="bottom"` would be kinder (UX N10).
+- **The list jumps by a strip height under the pointer** when a star or a Show switch changes the quick
+  selection with the panel at the top (UX N11); consider scroll anchoring.
+- **List semantics:** the formats list is a `group` with buttons; `role="list"` and `listitem` rows would
+  let a screen reader announce the count (UX N13).
+- **`session/mod.rs` is over 500 lines** (537 non-test lines before the slice; 571 after `0020`; `session/keys.rs` has 506); split the glue calls out
+  when the next slice touches it. *2026-10-19 (`0072`):* `session/mod.rs` is at 1391 lines in
+  total after `0072` (it gained the Pen entry field and its press routing).
+  *2026-10-31 (`0066` revision 2):* `session/mod.rs` (1643 lines in total, +1) and
+  `session/keys.rs` (1141, +3) grew again for the Alt mode cycle and the Ctrl lock state.
+- **The Select bar overlaps the properties panel below about 600 px window width** (UX review of `0040`, found at 420 px; below the 800 x 600 minimum, so not fixed there).
+
+## The click on a reference mark is decided in TypeScript (0047)
+
+The press order (a mark before the handles), the 3 px / 8 px slop and Escape between the press and
+the release of a click on a reference mark of the typed move live in `useEditorSession.ts`, not in
+`curvyo-ui-core` ([ADR 0001](adr/0001-ui-framework-and-canvas-rendering.md) §1, and decision 3 of
+`specs/0010-edit-interaction-polish/adrs.md` put such rules in `ui-core`). The typed texts live in the
+DOM chip, so the frontend has to run the release anyway. Criterion 40 of
+`specs/0047-transform-polish/` ("3 px: nothing happens") therefore has no automated test; the geometry
+(`hit_mark`, `Session::move_mark_at`) is tested in Rust.
+
+**Resolution:** `Session::pointer_down` consumes a press on a mark and `pointer_up` executes it, with
+`DragOrigin` for the slop; the frontend then passes only the texts and the Copy flag at the release.
+Do it with the next slice that touches the move chip.
+
+## Open points of `0047-transform-polish` (tester review, 2026-10-11)
+
+- **A very large commit is stored as several Loro changes.** Loro splits a commit of this size
+  into more than one change: a conversion of a 1024-point star gives 15 changes instead of 3, and
+  the same holds for any very large path. The commit is still logically atomic (one call, the same
+  message and timestamp), and a reader or peer sees the whole result after the import; the change
+  count only matters for history and for `0020`'s step counting.
+- **The double-click interval is a fixed 500 ms** (criterion 21 of `0047`), not the platform's
+  setting, which a webview does not expose. Revisit if a platform's own interval is needed.
+- **Escape between the press and the release of a click on a reference mark is not handled in the
+  slider-style hook or in the frontend.** The Rust session ignores it and writes nothing, so the
+  outcome is right; it just is not a tested step (see the entry on the mark click above).
+
+## UX review leftovers of `0047-transform-polish` (2026-10-11)
+
+- **The hue thumb can read 1 degree off after Escape in a colour drag** (90 before, 89 after): the
+  committed colour is restored exactly, but the picker re-derives its hue from the 8-bit RGB. Not
+  caused by this slice (the picker sync of `0017`, `pickerSync`); the fix is to keep the picker's HSV
+  across an Escape that restores the same colour.
+- **The Move chip grows upward on a mode switch when it is flipped above the box** (its bottom edge
+  stays put), over the box and its top marks. Same side in both modes, as specified; the covered marks
+  are reachable through the Reference control. Recorded in the design-system row so nobody reports it.
+- **Not verified by the UX review (browser pane only, no device):** touch and pen (8 px slop, 22 px mark
+  targets), Ctrl copy at a mark click, Escape between the press and release of a mark click, a click on
+  a mixed Ratio or colour slider, the 10,000-object frame with the box drawn, a dark theme, and screen
+  reader output. The customer tries these in the app; the sliders' tooltips were seen.
+
+
+
+## The history cache stays in memory for the whole session
+
+`Document::warm_history` (`0020-undo-redo`) reads the log once after Open and builds Loro's checkout
+cache so that the first undo is as fast as later ones. The cache is not freed until the document is
+closed: +48 MB and about 260 ms at 154,000 operations in the Loro spike
+(`docs/spikes/loro-history-primitives.md`); the measured figure for this build is in ADR 0014 §13.
+The step index and the container chains of the log add to it. Freeing it when the History tab is
+closed (`free_history_cache`) is possible but would put the cold cost back on the next undo.
+
+## Undo and redo do not restore the Node tool's segment selection
+
+`0020-undo-redo` restores the selected objects and the Node tool's selected nodes by anchor id
+(`UndoStack`, `SelectionSnapshot`). A selected segment (two adjacent anchors) is not restored: after
+Ctrl+Z the segment is deselected. Minor; the snapshot would need the segment's end anchors.
+
+## `compound_path_interactivity` has little headroom
+
+The release test `curvyo-editor-wasm/tests/compound_path_interactivity.rs` budgets 100 ms for the
+commit of a move of a big compound path. Measured back to back on 2026-10-11 on the same machine:
+`origin/main` 79 to 98 ms, `story/groups` 74 to 86 ms. The headroom of 2 to 21 % is old, not from
+`0023`, and the test can fail on a busy machine (one run beside other jobs took 256 ms). If it
+flakes in CI, find what the move commit of a 5,000-anchor object spends before raising the budget.
+
+## The refusal outline of a group is drawn on its leaves
+
+When Union, Combine or Break apart refuse a selected group, the red outline (`0016` criterion 15,
+`0023` criterion 28) is drawn around every leaf of the group, not around the group's box. It reads
+fine (the group box stays under it), but the spec says "the offending group is outlined in red".
+`RefusalMarks` holds object ids; a group box mark needs a second kind of mark and a draw path in
+`curvyo-render-core/src/refusal_outline.rs`.
+
+
+## Object history: the timeline of a group is a follow-up, and some limits are accepted
+
+`specs/0041-object-history` was built without two criteria that need groups. **Criterion 27 (the
+duplicate of a group)** is done with `0023-groups`: `Document::duplicate_objects` writes `clone_of`
+on the new group and on every copied member, and `tests/groups_object_history.rs` checks that all of
+them inherit rows. **Criterion 18 (the timeline of a group)** is still open: the History tab's
+Object scope needs exactly one selected object, and a selected group is several leaves, so a group
+has no Object scope (the Document list shows) and Ctrl+U says "Select one object." The timeline of a
+group is meant to be the steps that touched the group node or any object below it, and an object
+undo of a group restricts the step to the group's subtree. A member entered inside its group has its
+own timeline and Ctrl+U works on it; Group and Ungroup are Replace steps there, so Ctrl+U takes
+them back whole. **Resolution:** a follow-up slice: `ObjectIndex::steps_of` for a subtree,
+`Touched::only` for a subtree, and the selection of a group as one object for the scope.
+
+Accepted limits of the slice, each visible in the code:
+
+- **Anchors are not restored into path copies (follow-up).** Object undo of a step the copy
+  inherited from its original writes a register only where the copy still holds the original's
+  value after the step (criterion 7); a rectangle's, ellipse's or star's frame is merged number by
+  number, so the copy gets the size back and keeps its place. A copy is displaced and a path's
+  anchors are nested lists with ids of their own, so a move of the original, and every geometry
+  step of a path, write nothing and are passed over (at most 256 per press). For a path copy only
+  style steps are taken back. **Resolution:** write anchors into the copy by position with fresh
+  anchor ids passed in by the session, which completes criterion 25 for paths.
+- **A press that finds nothing to write leaves no row.** When every candidate of a copy was passed
+  over the press reports "Nothing to undo for this object: its earlier steps only moved or reshaped
+  the original." and writes nothing.
+- **Ctrl+U on a copy never takes back the Duplicate itself, nor the original's drawing.** Both
+  would remove the copy; Ctrl+Z takes the Duplicate back. This departs from the Create-only example
+  of criterion 6 for copies.
+- **Left open by the UX review of 0041** (non-blocking): the notice for Ctrl+Z of an object undo reads
+  "Undid: Undo Draw rectangle" (a double negative; two tester tests pin the text); the Document
+  scope's Undo tooltip omits "You, 12:03" (needs the target's author and time from the session).
+- **The shown ids are rebuilt on the first read after a new step.** The abbreviation of a step id
+  depends on all other ids (ADR 0014 §3); the rebuild is a few milliseconds at 20,000 steps and
+  happens only when rows are read, not on the commit path.
+
+## The Select bar draws over the strip below about 640 px (browser build) (`0051`, 2026-10-11)
+
+The desktop window has a minimum width of 800 px, where the bars' overlay row is 324 px and ends
+at the strip. The browser build has no minimum: below about 640 px of window width the viewport is
+narrower than the bars and the Select bar is drawn over the strip and the body. **Resolution:** a
+minimum width for the editor in the browser build, or a wrap rule for the overlay row. Not needed
+for the desktop app.
+
+## `node_tool.rs` is over the module size guide (`0053`, 2026-10-14)
+
+`curvyo-ui-core/src/node_tool.rs` has about 930 production lines after `0053` added the node
+marquee, against the ~500-line guide in `CLAUDE.md` §5. The Join rules (which pairs of end nodes
+can be joined, and the reason line when they cannot) are a separate responsibility. Move them into
+their own module the next time a slice changes the Node tool (likely `0055`). Update 2026-10-19:
+`0055` brought it to about 967 production lines (Join and Split outcomes for the notices) without
+the split; it stays open. Update 2026-12-05 (`0172` slice 1): the Join rules moved to
+`node_tool/join.rs` (95 lines); `node_tool.rs` has about 1045 production lines and stays open (the drag
+kinds are the next split).
+
+## Node marquee rings are drawn as one mesh per ring (`0053`, 2026-10-14)
+
+5,000 ringed nodes cost about 10.6 ms per frame against 3.2 ms for the plain Node-tool frame
+(release, dev VM). This is inside the 16.7 ms budget of `0053` criterion 25. The fix is one ring
+mesh drawn as GPU instances, which belongs with the renderer item "Canvas performance on
+Linux/WebKitGTK" above. Each frame also builds a map of all anchors to find ringed positions;
+passing positions with `ringed_nodes` would skip that.
+
+## Image decoding blocks the webview's main thread, and a decoder panic ends the editor (`0058`, ADR 0017, 2026-10-14)
+
+The editor core runs as wasm in the webview on desktop and in the browser (ADR 0001 §3), without
+threads. A 12 Mpx JPEG decodes in the frame loop's thread, so the canvas stops for the length of the
+decode (the import shows the `wait` cursor; opening a project with several large images decodes
+them one per task). A panic inside a decoder aborts the wasm module and loses unsaved work,
+because `catch_unwind` does not work on `wasm32-unknown-unknown`; the defences are the header
+pre-checks, the decoder limits and a time-boxed fuzz run before the PR. The decoder tree
+(`image` and its format crates) may contain `unsafe` in dependencies, counted by the spike of ADR
+0017. **Resolution:** decode in a Web Worker with its own wasm instance (needs a second module
+and a message protocol), or a streaming decoder with a deadline. Not needed before images are a
+daily workflow.
+
+Built 2026-10-26: a project's pictures are decoded on their first drawn frame, all in that frame
+(no "one per task" yet, so the frames of a project with three 12 Mpx images show together after
+about half a second instead of filling in one by one); a texture is released as soon as no drawn
+image names it (hidden, deleted or another project), not after 30 s off screen, so unhiding a
+large picture decodes it again. The desktop picker hands each file to the page as a JSON array of
+numbers (the existing `pick_project` path), several times the file's size in transit for a 100 MB
+photo. **Resolution:** decode one image per animation frame with the pending hatch of `0058`
+criterion 30; an eviction clock passed in by the host; a binary IPC channel for file bytes.
+
+## A template's size limit covers the packed file only
+
+`specs/0046-document-shapes` criterion 22 refuses a template file over 64 MiB
+(`curvyo-editor-wasm` `MAX_TEMPLATE_BYTES`). The limit is on the packed `.curvyo` bytes; what
+`unpack` expands them to is bounded only as on the Open path (the container reader's own limits),
+not by a template-specific cap. And the desktop host's `pick_project` (`curvyo-app`) reads the
+whole file into memory before the core sees the length, so a much larger file is read in full
+before it is refused. **Resolution:** check the file size in `pick_project` before reading (one
+`metadata` call), and give `unpack` an expanded-size cap shared by Open and Template.
+
+## Editor wasm size (`0074` onward, ADR 0020, 2026-10-24)
+
+The release editor wasm (`curvyo_editor_wasm_bg.wasm` after `wasm-bindgen`, no `wasm-opt`) is
+large and grows with every text feature. Measured 2026-10-24, release build as in
+`frontend/scripts/build-wasm.sh`, Rust 1.99.0, `wasm-bindgen` 0.2.129:
+
+| Revision | Bytes | gzip -9 | Since `4ece1b1` |
+|---|---|---|---|
+| `4ece1b1` (before the text engine) | 10,373,991 | 3,405,489 | |
+| `main` at `3ff03cf` | 12,670,295 | 4,202,645 | +2,296,304 (2,242 KiB) |
+| `story/text-kerning` (`0079` slice 4) | 12,763,446 | 4,227,451 | +2,389,455 (2,333 KiB) |
+| `story/text-on-path` (`0080` slice 1) | 12,866,733 | 4,268,422 | +2,492,742 (2,434 KiB) |
+
+Most of the growth is the text engine (`harfrust`, `read-fonts`, `skrifa`, about 1,290 KiB when
+it came in with `0074`); the rest is the text features and other slices since. The earlier
+per-slice running totals in this entry undercounted: `main` at `5535342` was already 2,105,496
+bytes above `4ece1b1`.
+
+`wasm-opt -Oz` (binaryen version 132, default features) on the `0080` build: 9,905,609 bytes
+(-2,961,124, -23 %), gzip 3,916,280 (-352,142, -8 %). Most of the raw saving is the name
+section: stripping only debug info and producers gives 10,713,444 bytes (gzip 3,938,676). The
+optimized module gave byte-identical results to the plain one for `font_file_faces`,
+`WasmFontChecks::check` and `face_preview_path` over the 17 bundled font files; the pass takes
+about 3 minutes.
+
+**History:** the CI job `wasm size` (`.github/workflows/wasm-size.yml`) writes the size and the
+delta against main to the job summary of every pull request and records a row on every push to
+`main` on branch `metrics/wasm-size`: [table](https://github.com/curvyo/curvyo/blob/metrics/wasm-size/wasm-size.md),
+[chart](https://github.com/curvyo/curvyo/blob/metrics/wasm-size/wasm-size.svg). The rows above seed it.
+
+**No hard budget (customer, 2026-10-24).** The size budgets of ADR 0020 (700 KiB, then 1.3,
+1.4 and 2 MiB) are withdrawn: the size is not squeezed unless it becomes a problem. Features keep
+reporting the size they add.
+
+**Resolution:** open. Levers when start-up time or download size matters: a `wasm-opt -Oz` pass
+in the release build (keeping the name section in development builds), and loading the text
+engine as its own wasm module on first use of the Text tool.
+
+## Text recognition in Trace adds a runtime, weights and a thread pool (ADR 0028, 2026-11-01)
+
+[ADR 0028](adr/0028-ocr-text-in-trace.md) (Proposed, `specs/0091-trace-text-recognition`) accepts
+these costs; numbers from `specs/0088-trace-recognition/research-ocr.md`, to be re-measured in the
+first slice's PR:
+
+- **Editor wasm about +0.93 MB gzip** (4.45 MB raw) for `rten`, loaded by the main thread too
+  although only the trace worker runs it. No limit (customer, 2026-10-24, see "Editor wasm size").
+- **Installer and web app +10.3 MB** of PaddleOCR weights in `frontend/public/models/` (Frage
+  111 A), also in the repository.
+- **`rayon` in the wasm tree of `vectrace`, `ui-core` and `editor-wasm`**, only through
+  `rten`: a scoped exception to "no threads in `*-core`" and to the ADR 0011 §6 ban list.
+- **First OCR of an image costs 4 to 5 s** of worker CPU in wasm (single thread, `+simd128`);
+  cached per image for the session only.
+- **OCR is not promised bit-identical between native and wasm** (`rten` picks SIMD kernels per
+  target); golden files are native, the product runs wasm only (ADR 0028 §6).
+
+- **Many short lines read slowly** (2026-11-01, `0091` criterion 28): recognition, not detection,
+  takes the time. Wasm in Node: tester poster (8 lines) detection 0.85 s, recognition 1.76 s; the
+  customer's font manager screenshot (804 x 698 px, 78 lines) detection 0.35 s, recognition
+  17.4 s. Natively on one thread 0.32 / 0.32 s and 0.10 / 3.22 s. Each line is padded to 1024 px
+  for the recogniser; at 320 px the screenshot reads in 1.23 s natively but the poster loses two
+  umlauts (Ä read as Â, Å), so the pad stays. Tried 2026-11-02 (`vectrace/tests/padding.rs`
+  guards the strings of the 1024 px read): each line padded to its own width in 64 px buckets and
+  lines of one width batched reads the screenshot in 3.85 s in wasm (0.83 s natively) and the
+  poster in 0.72 s, but changes 23 of 94 strings ("Äpfel" read as "Apfel" on the tester poster;
+  on the screenshot partly better, "Hershey Script"), so it was not kept; any minimum pad below
+  1024 px still loses the "Ä". Batching at 1024 px gains nothing (17.1 s). Next levers: a
+  recogniser that reads short lines alone, or OCR on the user's request only.
+  Since 2026-11-02 the lines are read by a pool of workers (min(cores - 1, 4), each loads the
+  weights once, about 37 MB wasm memory each), strings unchanged: Chromium, 8 cores, "Reading
+  text" on the screenshot 6.6 s (one reader 22.2 s), on the tester poster 2.3 s (3.3 s). The
+  screenshot's text pass and font fit before the trace then take 14 s (78 lines). Profile
+  (native, thread CPU, screenshot): text pass 0.16 s, font fit 9.2 s, of it 8.6 s the tier search
+  and 7.9 s the per-face fits of the matcher (`fits_of`), 0.7 s the single-line fits; no cut in
+  the matcher keeps every result, so the lines are fitted on the same pool (2026-11-02, results
+  byte-identical to one worker): the fit before the trace 15.0 s -> 6.1 s, the whole job 38.9 s
+  -> 14.4 s on the screenshot (tester poster 7.5 s -> 5.2 s). A pool worker holds about 76 MB of
+  wasm memory with the weights, the faces of the tiers and its share.
+
+**Resolution:** open. Levers: OCR as its own wasm module loaded on first use (removes the main-thread
+cost, needs a second `-wasm` crate and an ADR), width buckets and batching in recognition (several
+short lines in one padded input), a smaller detector. `rayon` leaves when `rten` makes it optional.
+
+## The clone frame budget is not asserted on CI (`0049` criterion 44, 2026-10-24)
+
+The absolute frame budget of 150 ms after the original of 10,000 clones moved (`0049` criterion 44,
+also `0057` criterion 41) is checked on a developer machine in a release build only. CI runners
+measured 152 to 206 ms of CPU time for it, depending on the runner. Customer decision 2026-10-24
+(B): `curvyo-editor-wasm/tests/clone_budget.rs` asserts the 150 ms only when the `CI` environment
+variable is not set and prints it on CI; the hardware-independent ratio (clones at most 1.2 times
+ordinary copies plus 5 ms) stays asserted everywhere in release.
+
+The same rule applies to the marquee frame of `0053` criterion 25 (16.7 ms;
+`curvyo-editor-wasm/tests/node_marquee_interactivity.rs`, 2026-10-25): CI runners measured 18.2
+and 19.4 ms of CPU time on PR #193, a developer machine 9.8 to 9.9 ms on the same commit.
+
+**Resolution:** open. A dedicated benchmark runner with stable hardware would let CI assert the
+absolute budgets again.
+
+## The canvas draws more than 2,000 dashes per object solid (`0085` criterion 11, 2026-10-26)
+
+The canvas draws more than 2,000 dashes per object solid (no draw-list cache); Stroke to path
+follows it (`DashPattern::MAX_DASHES_PER_OBJECT`, read by `curvyo-render-core` and
+`curvyo-geometry-core`), so a dense dash on a long path is outlined as a solid line.
+
+**Resolution:** open. Raising the cap needs the cache.
+
+## The tracer refuses a region with 65,000 holes or more (`0025` criterion 16, 2026-10-27)
+
+`visioncortex` labels the clusters of one crop with `u16` and panics at 65,535. Our labelling is
+`u32` and hands it one boundary at a time, so the panic cannot occur; the one place left where the
+library's limit would show is a single region with that many holes, and criterion 16 turns it into
+the status "Too much detail: raise Specks." (`vectrace`, `MAX_HOLES_PER_REGION`).
+
+**Resolution:** open; the reason went with visioncortex (`specs/0089` slice D walks every
+boundary itself on `u32` labels), so the limit can be lifted when criterion 16 is revisited.
+
+## Native and wasm traces differ in the last few nodes (`0025` criterion 18, 2026-10-27)
+
+`visioncortex` measures corner and splice angles with `f64::acos`, which is the platform `libm` on
+native and Rust's `libm` on wasm. The golden files are native and exact; `npm test` compares the
+wasm build with equal path counts, nodes within 1 % and boxes within 0.01 mm. The preview and
+Create paths run in the same wasm worker, so what is previewed is what is created.
+
+**Resolution:** resolved 2026-10-29 (`specs/0089` slice D): visioncortex left the tracer; our own
+contour, corners and fit use basic operations and `sqrt` only, and `npm test` compares the wasm
+trace with the goldens exactly (equal counts, points within 1e-6 mm).
+
+## The first reduced copy of a large image is made on the main thread (`0025` criterion 58, 2026-10-28)
+
+The reduced copy (longest side 1,000 px) of a 16 Mpx image takes about 42 ms of CPU native
+(release), on the main thread, the first time the image is previewed; it is then kept. In wasm it
+may pass the 50 ms of criterion 58. Making it in the worker needs a second trace entry point.
+
+**Resolution:** open.
+
+## The trace wash has no dark-theme value (`0025` criterion 68 b, 2026-10-28)
+
+The traced image is washed by white at 65 % (a path drawn directly above the image in the Trace
+tool). Criterion 68 b also names the canvas colour at 65 % for a dark theme, but there is no dark
+theme yet (`docs/design-system.md`), so the colour is fixed in `curvyo-editor-wasm`
+(`session/trace.rs`, `TRACE_WASH`).
+
+**Resolution:** open; the dark theme swaps the wash colour when it is built.
+
+## The Layers tooltip of a trace group lasts for the session (`0025` criterion 30, 2026-10-28)
+
+The counts behind "Traced: 7 paths, 412 nodes." in a trace group's Layers row come from the
+session that ran Create paths; they are not in the project (criterion 33: no format change), so a
+reopened project shows the row without that line.
+
+**Resolution:** accepted unless the customer wants the line after reopening; then it would be
+derived from the group's compound path instead.
+
+## Public seven-argument `trace_job`
+
+`curvyo_ui_core::trace_job` (seven positional arguments) is used only by tests. Move it into a
+shared test helper later and keep `trace_job_with` as the one public entry point.
+
+## The Linux Import dialog is bound to GTK3 (`0087` criterion 26, 2026-10-28)
+
+The preview pane of the Import dialog (`curvyo-app/src/import_dialog.rs`) is a GTK3
+`FileChooserDialog` preview widget. GTK4 removed preview widgets, so when Tauri moves to GTK4 and
+WebKitGTK 6 the dialog has to be rebuilt (an own pane in a GTK4 window, or an in-app file browser).
+
+**Resolution:** open; rewritten with the Tauri GTK4 move.
+
+## A Flatpak build would lose the Import preview (`0087` criterion 26, 2026-10-28)
+
+Inside a Flatpak sandbox the file dialog has to go through the xdg desktop portal
+(`org.freedesktop.portal.FileChooser`), which has no preview option. A Flatpak build would show the
+portal's dialog without our pane.
+
+**Resolution:** open; decided when a Flatpak build is planned.
+
+## The SVG preview's rasterizer lives in `curvyo-app` (`0087` criterion 26, 2026-10-29)
+
+The Import dialog's SVG preview draws with a small anti-aliased fill of its own
+(`curvyo-app/src/raster.rs`, with a work budget against hostile files). It is pure and has one
+caller, so it stays in the app crate for now.
+
+**Resolution:** open; when a second caller needs CPU rasterization (an export thumbnail, a raster
+check in tests), move it into a `*-core` crate (needs an ADR).
+
+## File bytes cross the host boundary as JSON number arrays (`0087` criterion 6, 2026-10-29)
+
+`read_local_files` (pasted and dropped local files), `pick_import_files` and the other commands that
+hand file bytes to the page return `Vec<u8>`, which Tauri serializes as a JSON array of numbers:
+about four times the file's size in text, parsed on the page's main thread. A file near the
+100 MB import limit costs several hundred MB of IPC text and noticeable time.
+
+**Resolution:** open; move file bytes to a raw IPC response (`tauri::ipc::Response`) or a channel
+when the import of large files is worked on.
+
+## Trace peak memory reaches 20 to 80 B/px on small pictures and with Upscale (`0089` slice A, 2026-10-29)
+
+ADR 0023 §8 and `specs/0089` adrs.md §8 expect about 11 B/px steady state and 16 B/px at most.
+The slice A reference run (`reference_table`, counting allocator, peak above the input per source
+pixel) measures 5 to 8 B/px at Logo / Line art on 1x pictures, but 20 to 80 B/px on the smallest
+0.25x pictures (fixed per-trace overhead over few pixels) and 20 to 29 B/px with Upscale
+(Engraving), because the 2x copy counts four times per source pixel. The 16 Mpx memory test still
+passes; no self-made limit is set.
+
+**Resolution:** open; revisit with the stage cache of `specs/0089` adrs.md §6 (slice E), which
+changes what is held between traces.
+
+## One Recognise text step can take up to 2 s on a script line (`0088`, 2026-10-31)
+
+The CPU targets of `adrs.md` decision 8 are met (tester and implementer, native release, thread
+CPU: tier-4 hit cold 253 ms of 300, 64 faces first run 1.07 s of 1.3, cached 243 ms of 300,
+descriptors 13 ms a face of 15, worst case 200 faces 3.06 s of 4). The run builds one cold face
+per step, then searches one line per face source per step. A single line of joined script (Great
+Vibes at 24 mm in the synthetic harness) still takes up to 2 s in one step, because each face is
+fitted again at its own size and the line is turned up to eight times; the bar cannot paint or
+stop during that step. Not measured in wasm yet.
+
+**Resolution:** open; split a line's search into one face per step when a customer run shows the
+wait.
+
+## System font faces read by Recognise text stay loaded for the session (`0088`, 2026-10-31)
+
+A run that reaches tier 5 hands the bytes of up to 64 system faces to the session's `FaceStore`,
+with their recognition references; nothing evicts them until the session ends (New, Open, close),
+so one such run can hold some tens of MB.
+
+**Resolution:** open; drop faces the document does not use after a run, or bound the store, when
+memory use shows it.
+
+## Sketch constraint glyphs are redrawn FreeCAD icons (`0066` revision 2, 2026-10-31)
+
+The Constraints rail card and the canvas constraint symbols use single-colour redrawings of the
+FreeCAD Sketcher constraint icons (LGPL-2.1-or-later, `docs/third-party-assets.md`), kept in one
+file, `frontend/src/components/sketch/icons/constraintIcons.tsx`, as the UX notes ask.
+
+**Resolution:** open; replace with Curvyo's own icon set when the design system gets one, and
+drop the attribution entry then.
+
+## Snapping pixel zones are bare `f64` (`0060`, found in `0090` ADRs, 2026-10-31)
+
+`DocumentSnapping`'s capture and release zones (`curvyo-document-core/src/snapping.rs`) and the
+resolver's pixel quantities are plain `f64`, against `CLAUDE.md` §5 (units are newtypes).
+`0090` introduces a screen-pixel newtype for the grid.
+
+**Resolution:** open; move the snapping zones onto the same newtype in a `chore/` PR.
+
+## Text recognition grows the editor wasm by 0.84 MB gzip (`0091`, 2026-11-01)
+
+`specs/0091-trace-text-recognition` slice 1, ADR 0028: `curvyo-ocr-core` with `rten` grows the
+editor wasm from 19.56 to 22.92 MB raw (5.88 to 6.72 MB gzip -9, +0.84 MB) for code the main
+thread loads but only the trace worker runs; the weights add 10.3 MB to the installer and the web
+app. With wasm SIMD (ADR 0028 note of 2026-11-01) the OCR of the 2000 x 2000 px reference poster
+takes 3.0 s CPU in wasm, the weights load in 0.19 s, peak linear memory 178 MB. No limit is set
+(`CLAUDE.md` §3). Resolved by a worker-only module, if the size ever matters.
+
+## A line no face fits searches every face tier in Trace (`0091`, 2026-11-01)
+
+`specs/0091-trace-text-recognition` slice 1: the font fit runs in the trace worker (the page only
+reads the font files the fit asks for and hands them in), so the main thread is free; the
+8-line reference poster fits in 1.4 to 1.6 s thread CPU natively. A line no face fits (set in the
+nearest face, Frage 114 B) is still searched through every tier, the system fonts included (up to
+64 faces read and prepared in the worker), and a new worker after a stopped job prepares its faces
+again. Resolved by a stage cache that keeps the worker (see "The trace worker has no stage
+cache") and a faster matcher.
+
+## Create paths with many recognised texts: one long first fill (`0091`, 2026-11-02)
+
+**What:** after Create paths on the customer screenshot (~60 new text objects) the renderer's first
+fill of the new text shapes is one main-thread task of 179 to 190 ms (Chromium). The reading and
+fitting phases stay under 110 ms.
+**Why accepted:** it happens once per Create paths, and the cause is the renderer, not Trace.
+**Resolution:** open; belongs with "Canvas performance on Linux/WebKitGTK" (glyph shapes cached or
+filled in slices).
+
+## Pattern fills reach only the canvas, SVG export and Convert to paths (`0071`, ADR 0029, 2026-11-02)
+
+PNG export and laser and plotter jobs do not exist yet, so `specs/0071-pattern-fill` criteria 26
+and 27 are tested for SVG only. Each of those outputs must read the pieces from
+`curvyo_geometry_core::pattern::pattern_pieces` (ADR 0029 §8), never expand patterns on its own.
+Resolved by the first story that adds PNG export or a machine job, with a pattern golden.
+
+2026-11-17 (`0029`): pattern fills run as their outline in 0029. The first machine job (GRBL)
+burns a patterned shape's outline only and does not read `pattern_pieces` yet (safe default; no
+pattern golden yet). Still open for laser jobs and PNG export.
+
+## Pattern fill: previews and edge cases (`0071`, 2026-11-02)
+
+- A refusal check on commit generates the pattern once more to know it fits (one generation, at
+  most tens of ms at the defaults).
+- The history previews and a document preview draw a patterned shape without its pattern
+  (render-core only skips the solid fill): only the live canvas expands pieces.
+- The SVG export writes a linked clone as `<use>` of its source; a clone scaled against its
+  source then shows the source's pattern scaled, while the canvas keeps spacings in mm.
+- "Strokes as paths" leaves Lines pieces as stroked paths.
+Resolved when the previews are taken up (Proposal: with the next Style panel story).
+
+## Pattern fill: the work limit is a measured native budget (`0071`, 2026-11-02)
+
+The work limit (`curvyo_geometry_core::PATTERN_MAX_WORK`, about 100 ms of a native release build,
+lead 2026-11-02) is not a customer limit. Its unit costs (`pattern/cost.rs`, `Step::unit`) are an
+upper envelope fitted to 220 cases measured natively on midna (`plan.md`, "Measurements"); the
+wasm build was not measured and is slower, so a pattern near the limit may hold the browser tab
+longer than 100 ms. The envelope is up to six times above the real cost for some cases (Crosshatch
+in Shapes mode, closed pieces on outlines with thousands of fine spikes), which refuses patterns
+that would have been fast. Resolved by a wasm thread-CPU measurement of the same cases and, if
+the refusals bother the customer, generation off the UI thread (a worker), after which the limit
+can be raised.
+
+## Tiling Apply of 10,000 instances is near its 500 ms target (`0069` criterion 40, 2026-11-02)
+
+An Apply that creates 10,000 instances with every variance channel on costs about 300 ms of thread
+CPU locally and 507 ms on the CI runner (release build): about 170 ms are the Loro writes of the
+instances (clone, own placement, own style, cell key, tree node) and about 110 ms the session's
+read of the new document after the command. A seed change on 10,000 costs about 294 ms locally
+after the duplicate reads were removed. The 500 ms targets are Proposals, so
+`curvyo-editor-wasm/tests/tiling_budget.rs` reports them without asserting; the preview budget
+(50 ms, measured 6 ms) stays asserted.
+
+**Resolution:** open; candidates are writing own style only for the varied fields and a cheaper
+post-command read for large groups. Decide with the customer whether a hard target is wanted.
+
+## A live source drag of a 100 x 100 tiling costs about 85 ms a frame (`0069` criterion 29, 2026-11-02)
+
+While the source of a tiling is scaled or node-dragged, every clone instance is resolved and
+drawn as itself each frame (customer 2026-11-02, "it should be live"). With 10,000 instances of
+a 50-segment source a frame costs about 85 ms of thread CPU (release, local), against about
+40 ms before, when the instances were held still; a 10 x 10 tiling costs about 1 ms.
+`curvyo-editor-wasm/tests/tiling_budget.rs` reports it against a 16 ms Proposal target without
+asserting.
+
+**Resolution:** open; candidates are drawing the instances from one tessellation of the source
+under their matrices, and moving rather than copying the swapped objects.
+
+## The relay has no TLS and lets anyone create a room (`0092`, 2026-11-03)
+
+`curvyo-sync-server` speaks plain `ws://` and creates a room for any genesis it receives
+([ADR 0031](adr/0031-sync-engine-relay-protocol-and-transport.md) decision 11, COOP-HOST): fine on
+the LAN demo, where the content is sealed anyway (ADR 0008), but anyone who reaches the port can
+fill its disk. There are no quotas and no rate limits. The browser build cannot join a `ws://`
+relay from an `https://` page, so it waits for `wss://`.
+
+**Resolution:** the Kubernetes step: a TLS-terminating ingress offering `wss://`, then room
+quotas and rate limits in the server (own story).
+
+## The relay's file store allows one replica (`0092`, 2026-11-03)
+
+One server process owns its data directory (criterion 38): the room logs, keyrings and snapshots
+are plain files appended and renamed by one thread, so two replicas on one volume would corrupt
+them, and two volumes would split the rooms. A restart is the only failover; clients reconnect
+within 30 s (criterion 20).
+
+**Resolution:** open; a store with its own replication, or rooms partitioned across replicas by
+id, when one instance is no longer enough.
+
+## Joining needs a member online (`0092`, 2026-11-03)
+
+COOP-JOIN A: the invite link holds only a one-time secret, and the joiner gets the document key
+from an online member's `RewrapEpoch` ([ADR 0010](adr/0010-document-keyring-admins-and-revocation.md)
+§7 as amended). With no member online the joiner waits, and an invite that expires (by the
+admitting member's clock) before a member sees the claim is not completed: the joiner asks for a
+new link.
+
+**Resolution:** accepted for slice 1; the verified flow of slice 2 adds no offline path either. A
+key in the link (ADR 0010 §7's original shape) would remove the wait at the cost of the server
+holding a link that opens the document.
+
+## A reopened shared file resends its pictures after offline edits (`0092` criterion 19, 2026-11-03)
+
+ADR 0031 decision 9 pushes "any asset not yet acknowledged" on connect, but `share.json` keeps
+only the acknowledged document version, not which pictures the room holds, and
+`curvyo-document-core` has no read of the document at a past version. So a shared file reopened
+with edits that were never acknowledged sends every picture it references again before its
+update (`curvyo-editor-wasm/src/session/sync.rs`, `resume_shared`). Receivers insert them
+idempotently; the cost is upload bandwidth and room log size until the next snapshot (the 4 MiB
+trigger prunes it). A file reopened without unsynced edits sends nothing.
+
+**Resolution:** open; either list the acknowledged asset hashes in `share.json` (a container
+format change) or read the referenced pictures of the acknowledged version from the document.
+
+## A record that stays damaged is skipped after one resync (`0092` criterion 25, 2026-11-03)
+
+A received record that does not open or import is shown once and the session resyncs from the
+room's snapshot (`ClientSession::record_rejected`, `curvyo-sync-core/src/client/inbound.rs`). If the
+same record fails again, it is skipped instead of looped on. Updates that depend on it then stay
+pending in Loro and do not show until a newer snapshot (from a member that imported it) covers
+them. Only a misbehaving member or a damaged relay store produces such a record.
+
+**Resolution:** open; a member could upload a fresh snapshot when a peer reports a skipped record,
+or the relay could drop a record no member can open. Decide when it shows up outside tests.
+
+## Two `sha2` lines in the tree (`0092`, 2026-11-03)
+
+`curvyo-crypto-core` uses `sha2` 0.11 (the line `ed25519-dalek` 3 and `hkdf` 0.13 use) while the
+rest of the workspace is on 0.10; `cargo deny` warns about the duplicate. Costs build time and
+wasm size, no behaviour.
+
+**Resolution:** move the workspace to `sha2` 0.11 when its other users (`digest` 0.10 tree) allow,
+in a Renovate batch.
+
+## One wasm trap poisons the main instance for good (2026-11-04)
+
+A single trap in the main wasm instance leaves it unusable ("null pointer passed to rust" on every later call), and the app has no recovery or reload path yet.
+
+## Only a Save from the window writes a thumbnail (`0095` criterion 6, 2026-11-03)
+
+The thumbnail in `thumbnail.png` is drawn by the page's GPU renderer into an offscreen canvas on
+Save (`frontend/src/lib/pageThumbnail.ts`, `WasmThumbnail`) and put into the container by the host
+(`curvyo_storage_io::with_thumbnail`). Every write without a window has none: a new or duplicated
+workspace document, a file written by the background writer or a join (M5, M6), a later CLI or
+headless save. Their rows show the placeholder until the document is saved from the window. A
+document saved where no WebGL context exists (a webview without GPU) gets none either.
+
+**Resolution:** open; a CPU rasteriser of the draw list in a core crate (see "The SVG preview's
+rasterizer lives in `curvyo-app`") would let every writer draw one. Decide when the background
+writer lands or a headless save is built.
+
+## A shared workspace never purges its tombstones (`0095`, ADR 0037 decision 6, 2026-11-03)
+
+A deleted document or folder stays in the list as a tombstone, and its state stays in the
+workspace room and in every workspace snapshot, so that any member can restore it (criterion 40).
+Each device also keeps a copy as `.curvyo-workspace/deleted/<id>.curvyo` (**Proposal** of M7,
+for the architect: a member has no other local copy to restore from or to put into the next
+snapshot). A workspace that deletes much grows without bound.
+
+**Resolution:** a purge rule (age, or an explicit "Delete for good" by an admin) with a later
+slice of the workspace; needs an ADR addendum (who may purge, what a member offline at the purge
+does).
+
+## A workspace folder is watched by polling every 2 s (`0095` criteria 5 and 7, ADR 0037 decision 2)
+
+The File tab rescans the open workspace every 2 s (names, sizes, times; a shared workspace also
+reads each changed file's sharing members). 500 documents cost 0.5 ms per scan, so this is cheap
+for the target, but it is late by up to 2 s and scans when nothing changed.
+
+**Resolution:** an OS file watcher in `curvyo-storage-io` (`notify`, an ADR for the dependency)
+once a workspace of thousands of files or a battery complaint shows the cost.
+
+## Workspace names are compared without Unicode normalisation (`0095` criteria 13, 38, ADR 0037 decision 6)
+
+Names are compared under `to_lowercase` only. "Café" typed as one code point on one computer and
+as "e" plus a combining accent on another are two names: both stay, neither gets " 2", and on
+macOS (which normalises file names) the two files can collide on disk.
+
+**Resolution:** NFC before every comparison and on every name written, with a dependency
+(`unicode-normalization`) and an ADR note; tests with decomposed names from a macOS peer.
+
+## A missing document whose records keep arriving holds the marker cursor back (`0095` criterion 41, 2026-11-03)
+
+When a document of a shared workspace is "Missing on this computer" (another program removed its
+file), its records cannot be written into a file, and the marker cursor never passes a record
+that is not in a file (M5 rule). Until the maker uses Download again, every reconnect asks the
+relay from that cursor again, so the replay grows with every record of the workspace after it. No
+edit is lost; criterion 41 asks only for the row state and Download again, which work.
+
+**Resolution:** keep the records of a missing document beside the marker (like the kept copies of
+deleted documents) so the cursor can pass them, or offer Download again automatically when the
+replay passes a size.
+
+## Notices name the author of a rename or move only when that member was seen online (`0095`, `ux-notes.md` section 7)
+
+A rename or move notice names the member whose list record carried it, by the list replica peer
+that member's presence announced in this session (**Proposal**). A change made offline and merged
+while its author is not online, or before the first presence heartbeat (2 s), says "Someone".
+The criteria (36, 37) ask only for the change to reach the disk; the UX notes name the member.
+
+**Resolution:** keep the list peer to label mapping beside the marker (it only grows by members),
+or record the author in the list's node meta with an ADR 0037 note (a list format addition).
+
+## A workspace snapshot is sealed on the main thread (`0095` criterion 31, ADR 0037 decision 8, 2026-11-03)
+
+The main session seals every part of a workspace snapshot in one go when the snapshot is due
+(about 1 ms per MiB on the measuring machine): a 100 MiB workspace stalls the window for about
+100 ms each time a snapshot is due. The worker holds no keys (decision 8), so the sealing cannot
+move there without an ADR change.
+
+**Resolution:** seal and send one part per tick of the sync pump, so no tick seals more than one
+part (4 MiB).
+
+## The relay holds staged and current snapshot parts in memory, and staging has no size limit (`0095`, ADR 0037 decision 7, 2026-11-03)
+
+A room keeps its current multi-part snapshot and the parts being uploaded in memory as well as
+on disk, so a busy workspace room can hold two snapshots at once. Each message is capped at
+64 MiB (ADR 0031 decision 10), but the number of parts of one upload is not: a member can stage
+any number of parts until its connection closes.
+
+**Resolution:** a per-room ceiling on staged bytes (refuse the upload past it with `Protocol`),
+and serve the current snapshot's parts from disk instead of memory.
+
+- **0095: share.json v2 parsed twice.** `curvyo-storage-io/src/workspace_share_files.rs` (`names_workspace`) reads `share.json` v2 as raw JSON next to `curvyo-document-core`'s `WorkspaceShareRecord::from_share_json`. Fix: `remove_marker_share` takes a predicate that `curvyo-app` fills from document-core (architect review, 2026-11-03).
+
+## The format-36 page-kind migration can duplicate a clone in a shared room (`0098` criterion 19, ADR 0042 §9, 2026-11-05)
+
+The migration is one commit at open. In a shared workspace, two devices that open the same
+format-36 document before they have synced each move the page sketch and each create the linked
+clone left in its old place: the sketch page converges by its deterministic id, the clone does
+not, so two identical clones lie on top of each other. Development build, no compatibility
+promise; the result is visible and either clone can be deleted.
+
+**Resolution:** none planned. If old shared files ever matter, run the migration only on the
+device that holds the room's newest snapshot, or derive the clone's identity from the sketch's.
+
+## Document fonts (`0107`, ADR 0047, 2026-11-09)
+
+- **Unused embedded fonts stay in the file until the document wipe.** A font a text no longer uses
+  keeps its `assets/<hash>.bin` (history and undo may need it), like pictures. Pruning on save
+  would break undo of a text deletion.
+- **Fonts are Stored, not compressed.** TrueType and CFF fonts compress by about 40 to 60 percent;
+  a file with a CJK font is large. Compressing the font members is a follow-up that needs a member
+  flag or extension and a reader change.
+- **"Installed" compares family and style names**, not bytes (FONT-INSTALL-MEANING default): a
+  same-named font with other bytes counts as installed and the embedded bytes still draw the text.
+- **Embedding follows OS/2 `fsType`** value 2 (restricted licence) as not embedded
+  (FONT-LICENCE default A); other restrictions (preview and print only) are treated as allowed.
+- **Fonts count against the 512 MiB asset budget** shared with pictures; no limit of our own.
+
+## Find centre lines freezes the main thread at Apply and while previewing large results (`0117`, 2026-11-18, measured 2026-11-19)
+
+Since round B the kernel and the preview run in the worker (ADR 0063 amendment 2026-11-18, W)
+and Apply prepares its drawings in slices of 20,000 result nodes (under 1 ms native each), but
+the write itself is one `document.batch`, so it stays one undo step. Measured on 537 traced
+whales (93,438 nodes, about 10,000 result paths; native release, thread CPU,
+`criterion_18_the_preview_and_apply_of_100000_nodes`, 2026-11-19; wasm is slower):
+
+| Main thread at 93,438 nodes | Time | Budget (ADR 0063 C, native) |
+|---|---|---|
+| A frame of the subjects before the bar opens | 78 ms | |
+| The first frame with the preview (`frame_draw_list`, its mesh built) | 1.0 s | 50 ms |
+| Each next frame with the preview (the preview mesh is cached; the rest is not yet profiled) | 0.43 s | 50 ms |
+| The batch of Apply | 0.78 s (1.03 s before the delete skipped its full read) | 50 ms |
+| The first frame after Apply (the new paths' variable-width artwork) | 1.24 s | 50 ms |
+| The next frame after Apply (about 10,000 profiled paths; not yet profiled whether it is general rendering of profiled paths) | 0.63 s | |
+
+The worker's linear memory (wasm in Node, the same 537 whales): 76 MB after the subjects,
+**306 MB after the first painted preview** (the preview message 35 MB, Optimise 50 % with inner
+areas 45 MB), above ADR 0063 W's first 256 MB (now 320 MB, a Proposal, asserted in
+`frontend/tests/centreLinesWorkerMemory.test.ts`); it does not shrink, and the worker is
+terminated when the bar closes. **Resolution:** drop the painted-outline memo for large results or send the
+outlines in parts.
+
+The batch grows about linearly (75 ms at 54 whales, 0.2 s at 135, 0.53 s at 270): insert about
+0.47 s, width points 0.28 s, delete the rest. A whale or the dolphin commits and draws in under
+0.1 s. Accepted for now (Frage 227 CENTRE-COMMIT-FREEZE, default A: the PR states the freeze in
+"What changes in the demo"). **Resolution:** a `document-core` transaction open across slices
+(an API change, its own ADR 0063 amendment and architect review) or a cheaper bulk insert;
+seeding the `width_outlines` memo from the worker's painted outlines; and a preview drawn from
+the worker's polygons without a per-frame rebuild.
+
+## kurbo 0.13.1 curve fitting hangs or panics on unbounded candidates (`0117`, 2026-11-16, root cause 2026-11-19)
+
+`kurbo::fit::cubic_fit` puts no upper bound on a candidate's arm lengths `d0`, `d1` (its own
+comment: "We could implement a maximum d value here"). Near a zero denominator a finite candidate
+gets arms of millions of chords. When it passes the ray test on a "spicy" range,
+`CurveDist::eval_arc` calls `inv_arclen` with `epsilon = 1e-9 / arclen`: above about 1e7 units of
+arc length the bracket of `solve_itp` cannot shrink below one ulp and it loops for ever (release
+and debug), above about 2e10 `1u64 << nmax` overflows (a panic in debug). In the app that stalls
+the centre lines worker. Found by the proptest `noisy_pieces_far_from_the_origin_fit` (seeds in
+`curvyo-geometry-core/proptest-regressions/centre_line/fit.txt`). **Workaround:**
+`centre_line/safe_fit.rs` recomputes kurbo's candidates and ray test for each range before kurbo
+fits it (via `ParamCurveFit::break_cusp`, which `fit_to_bezpath_rec` asks first) and splits a
+range that would measure a candidate longer than 10 m; the anchor merge skips such a range;
+pieces still fit in local coordinates. No issue is filed yet (the lead files it upstream; the
+link goes here). **Resolution:** drop `safe_fit.rs` once kurbo bounds the arms. Draft issue for
+`linebender/kurbo`:
+
+> **`fit_to_bezpath` / `simplify_bezpath` can hang (release) or overflow `1u64 << nmax` (debug)
+> on a candidate with unbounded arms.** kurbo 0.13.1. `cubic_fit` returns candidates whose `d0`
+> or `d1` is finite but huge when `0.5 * d0 * s01 - s1` is near zero. If such a candidate passes
+> `eval_ray` and the range is spicy, `eval_arc` calls `c.inv_arclen(c_arclen * s, 1e-9)`; with
+> `arclen` above about 1e7, `solve_itp`'s `epsilon = 1e-9 / arclen` is below one ulp of `t`, so
+> the loop never ends; above about 2e10, `nmax >= 64` and `1u64 << nmax` overflows. Repro:
+> `simplify_bezpath` of the Catmull-Rom curve through the points of a random walk of 8 steps of
+> 0.01 to 0.5 units with turns up to ±3.2 rad and accuracy 0.15 (the seeds in our proptest file).
+> Suggested fix: the maximum `d` value the comment in `cubic_fit` proposes (for example
+> `d0, d1 <= 1e3`), and an `epsilon` floor in `inv_arclen` relative to `t`'s ulp.
+
+## kurbo 0.13.1 curve fitting accepts a cubic that runs past its source (`0117`, 2026-11-20)
+
+`fit_to_cubic` measures a candidate's error by rays cast from the source curve only, so a
+candidate that runs on past the source's end along a straight run is accepted: on the dolphin a
+crest's straight leg was fitted with a 121 mm handle and painted 15 mm outside the shape.
+**Workaround:** `centre_line/safe_fit.rs` (`strays`) samples each fitted cubic and splits a piece
+whose cubic strays more than three times the accuracy from the piece's points (no issue filed
+yet; the lead files it upstream with the one above). **Resolution:** drop `strays` once kurbo
+measures the error both ways.
+
+## Centre lines: known remainders (`0117`, 2026-11-18)
+
+Accepted by the customer on 2026-11-18; the paths and junctions stay as they are and are refined
+for satin stitch (embroidery family) rather than here.
+
+- A crest wider than about 130 degrees, or one with a rounded trace corner, has no tip spur: the
+  two arms stay two paths (trunk plus overlapping branch). Two thin orca crests are not reached.
+- A flipper corner paints up to 0.51 mm outside the shape; one orca leg 0.166 mm at a 50 degree crest.
+- T-junction branch ends are butt-cut rectangles (real branches, not tips); the preview draws the
+  branch outline over the trunk when Overlap is above 0.
+- Applying at 10k nodes or more freezes the main thread for 0.8 to 1 s (Frage 227, default A);
+  the preview costs 0.43 s per frame at 93k nodes; the native 100k test is `#[ignore]`d; the
+  worker memory is 306 of 320 MB at 93k nodes.
+- Optional input of the earlier plan: more nodes per joined tip (about 8 width points each).
+
+**Resolution:** satin-stitch story; off-thread commit for the freeze.
+
+## Gradient fill: known gaps (`0124`, 2026-11-18)
+
+- **A History document preview greys laser-page gradients by today's pages.** The version's
+  leaves are placed on the current document's pages (`session/frame.rs`,
+  `laser_gradient_ids`), not on the pages the version had; a leaf that moved between a drawing
+  and a laser page since shows the other look. **Resolution:** read the homes from the version's
+  own pages when the preview builds its read.
+- **The tiling bar's instance preview draws gradients in colour on a laser page.** Its preview
+  instances have fresh ids that are not in the laser set (`session/tiling_view.rs`); the applied
+  tiling is grey. **Resolution:** grey by the source leaf's home.
+- **The stop table is cut at the device's largest 2D texture.** One row holds 1,024 stops; a
+  frame whose distinct stop lists need more rows than `max_texture_dimension_2d` (2,048 on
+  WebGL2's minimum, so about 2 million distinct stops) uploads only the rows that fit, and the
+  shapes that read past the cut are drawn transparent (`gpu_stops.rs`,
+  `DrawList::stop_texture_within`). Equal stop lists share their rows, so 10,000 shapes with
+  one list cost one row. **Resolution:** a second texture or a texture array when a real file
+  reaches it.
+- **SVG export writes every gradient's stops in full.** Each exported shape gets its own
+  `linearGradient` or `radialGradient` with all its `stop` elements (`write_gradient.rs`);
+  shapes with equal stops do not share one stop vector through `href`, as Inkscape writes its
+  vector gradient plus a per-object link. A file of 1,000 shapes with one 9-stop gradient
+  repeats the stops 1,000 times. **Resolution:** write one stop-only gradient per distinct stop
+  list and `href` it from each shape's gradient, keeping the ids stable and the output
+  byte-identical across exports.
+- **Three selection bars use shadcn's `--accent` instead of `--editor-accent`.** In the panel
+  `--accent` is shadcn's grey hover surface (`docs/design-system.md`, 2026-10-03 wiring note),
+  so the 3px bars of `OperationRow.tsx` (line 127), `MaterialRow.tsx` (line 73) and
+  `MaterialPick.tsx` (line 177) show grey, not the selection blue. Found in the `0124` UX
+  review, where the Gradient block's active-stop bar had the same mistake (fixed there).
+  **Resolution:** a separate fix PR switches the three to `--editor-accent`.
+
+## Image optimisation: known gaps (`0135`, 2026-11-19)
+
+- **The whole asset store sits in wasm memory, with up to about 1 GiB of assets.** Pictures and
+  fonts (512 MiB) plus derived AI results (512 MiB, ADR 0077 §6) are held in the editor's
+  memory in the browser build. **Resolution:** when an out-of-memory is measured, page assets
+  from IndexedDB or the container on demand instead of holding the store.
+- **A second wasm instance holds a second Loro replica of the open document, without assets (`0136`, ADR 0079 §4, 2026-11-23).** The recovery worker keeps its own replica of the open document, so in the browser build the operations sit in memory twice; the replica holds no asset bytes. **Resolution:** when an out-of-memory is measured, drop the replica and reseed the worker from the container, as a reseed already does at an idle moment. Trigger: a measured out-of-memory.
+- **Operating the model origin and CDN is a customer operating duty (Frage 280 A, 2026-11-19).**
+  A domain, an origin bucket and a CDN in front, plus an upload per model version (ADR 0076),
+  must be kept alive for the AI tools to download on demand (models are never bundled); the app
+  does not work around a lost host except through stored results. **Resolution:** the runbook
+  `docs/runbooks/ai-models.md` (slice 3) lists the three files, their conversion, the upload paths,
+  where the pinned hashes go and the host settings; bundling was rejected by the customer.
+- **Upscale misses the 30 s target on machines with few cores (slice 3 and `0143`, 2026-11-23).**
+  With the pool of ADR 0078, 1 Mpx takes 19.8 s (Upscale) and 6.9 s (AI denoise) on 8 cores in
+  Chromium; with one or two logical cores (N = 1) about 80 s and 27 s, behind a progress bar,
+  Cancel and "Running on one core". Firefox and the desktop webviews are not measured.
+  **Resolution:** native inference in the desktop app (ADR 0078 option D) or a WebGPU runtime,
+  each its own ADR, when a maker reports it.
+- **The desktop app caches models in the webview's IndexedDB, not in its data folder (slice 3,
+  Proposal).** ADR 0076 §8 names `curvyo-storage-io` commands (`model_append`, `model_commit`,
+  `model_read`, `model_remove`); this slice uses the browser store in both builds, so a desktop
+  model can be evicted like a browser one (it then downloads again after the consent line).
+  **Resolution:** the four app commands and a desktop `ModelStore` behind the same interface.
+- **Stored AI results are not sent to workspace peers (slice 3, 2026-11-23).** ADR 0077 §7
+  has derived assets travel as asset records; the sync, the background writer and adopting a
+  document push only the pictures' and fonts' assets (`image_assets`, `received_assets` in
+  `curvyo-editor-wasm`), so a peer sees the step's result as missing and does not burn the
+  picture until it runs the step. **Resolution:** include `referenced_derived_assets` in those
+  three paths and store a received derived record with `insert_derived_asset`.
+- **No About licence list exists yet (slice 3).** ADR 0076 §9 puts the models' licences,
+  attribution and training data in the About dialog; the app has no About dialog. The data is in
+  `ai_models_json()` and beside each file on the host (`LICENSE.txt`). **Resolution:** the About
+  dialog story lists the models (and the OCR weights, `docs/third-party-assets.md`).
+- **The step drag's ghost is the row's name, not the row (2026-11-20).** The `0101` reorder drag
+  shows a picture of the dragged row; the Adjustments list shows its name in a 70 % chip.
+  **Resolution:** draw the row itself as the ghost when the list gets a second drag polish pass.
+- **The Levels histogram reads the rows above at most 256 Kpx and per channel only after grey
+  (2026-11-20, Proposal).** It is a readout: Denoise above it runs on the grey of a reduced mip,
+  not per channel at the pane's level (criterion 16). **Resolution:** read the Before and after
+  pane's reduced picture of the rows above once the pane keeps per-step results.
+- **Only the memory budget, not a failed allocation, skips a step (criterion 56, 2026-11-20).** A
+  run checks its bytes against `RUN_BYTES` (160 MiB) before each step; a real allocation failure
+  in wasm still aborts. **Resolution:** fallible allocation of the step buffers if a measured
+  out-of-memory appears below the budget.
+- **An image copied into another document loses its adjustments (criterion 10, slice 2,
+  2026-11-20, Proposal).** Copy and Paste adjustments, Duplicate and clones carry Preset,
+  Strength, Dither and stack; the app's object clipboard between documents is not part of slice
+  2, so a picture pasted into another project arrives as imported. **Resolution:** the object
+  clipboard story carries the image node's registers with its asset.
+- **The Crop bar has no entry chip on a handle (slice 2, 2026-11-20).** `ux-notes.md` §3.9's
+  double-click on a crop handle opening its entry chip is not built; the bar's four fields are the
+  exact route. **Resolution:** the chip with the Crop bar's next polish pass.
+
+## `library_list` duplicates the format guards of `devices_list` (`0116`, 2026-11-15)
+
+`curvyo-document-core`'s `library_list` (ADR 0062 decision 2) repeats the private format-guard
+helpers of `devices_list` — the bound document, the newer-format scan and the hex id check —
+instead of sharing them: the plan's P7 kept `devices_list` untouched mid-story rather than
+refactoring a module every group file reads. The copies can drift apart when either list's
+guards change.
+
+**Resolution:** the refactorer unifies the guards behind one private helper module of
+`curvyo-document-core`, with the goldens of both lists as the behaviour proof.
+
+## A frontend test that a centre-line drag sends one job is timing-dependent (older than `0135`, 2026-11-20)
+
+`frontend/tests` `centreLineJobs` "a drag sends one job" can fail on a loaded machine: it waits on
+wall time for the debounced job. **Resolution:** drive the debounce with a fake clock.
+
+## The group glue holds every synced font's bytes in memory (`0116` slice 2, 2026-11-20)
+
+The room's snapshot carries the blobs of switched-on fonts (the relay prunes the records a
+snapshot covers, ADR 0062 decision 3), so `DeviceGroupGlue` keeps the bytes of every synced font
+and licence file resident while the group is open: up to the 512 MiB library budget, held and
+arriving bytes together (a blob no entry names makes room first). Typical libraries are tens of
+MiB; a library near the budget costs about that much wasm heap, and at a snapshot upload about
+three times that at the peak (the held bytes, the encoded snapshot, its parts and their sealed
+copies: over 1.5 GiB of wasm memory), and every snapshot uploads all blobs again. The glue also
+asks the page for bytes it lacks (`library_font_wants`); a snapshot waits for blobs still
+arriving as parts (30 minutes at most per hash) and for the page's supply of bytes it holds (10
+minutes at most per hash), never longer.
+
+**A restart loses the transfer state.** What is still being sent or received (`assembling`,
+`to_push`, `pending_acks`) lives in memory only. After a restart a half-received blob is lost and
+a font switched on while offline never pushes its parts; the row then reads as transferred,
+because nothing is owed any more. Only the next snapshot of a device that holds the bytes
+repairs it (the page supplies them on the next start). Re-pushing the unacknowledged own blobs
+on Online needs a persisted outbox of hashes.
+
+**Resolution:** a streaming snapshot that reads each blob from the host while it is sealed, or a
+relay-side blob store beside the snapshot (a protocol change, so an ADR).
+
+## Fonts: a documented gap in the desktop's document bytes (`0116` slice 2, 2026-11-20)
+
+`read_font_document` returns text only (the first 1 MiB), so licence and readme files travel as
+UTF-8 text and a PDF document of a font folder does not travel. **Resolution:** a bytes command
+for font documents beside `read_font_document`.
+
+## Connector: waiting jobs live in RAM, 512 MB is the floor (`0132` slice 1, 2026-11-23)
+
+The connector keeps every waiting job's text in memory next to the file in `jobs/`: up to 20 jobs
+and 256 MiB of waiting texts plus the current job's 64 MiB, so about 320 MiB at most. A Pi with
+512 MB of RAM runs, a Pi with less may not. **Resolution:** read a waiting job's text from `jobs/`
+when it becomes current (the file is already there) and keep only its entry in memory. It needs
+the controller to take a streamed text instead of an `Arc<str>`, so it waits for a real case.
+
+## The jog's hold is paced by time, not by position (`0118` slice 2a, adrs J6, 2026-11-23)
+
+A held jog writes increments of a tenth of a second and never queues more than about a quarter of a
+second of motion, counted by the nominal feed. GRBL's acceleration makes the real motion lag the
+nominal one, so the queue can hold a few millimetres more than the count says; the jog cancel
+(`0x85`) flushes it, and a connector that dies leaves at most that queue. The travel clamp uses the
+position of the last report and the end of the last written line, never a live position.
+
+**Resolution:** accepted; a live position loop would need GRBL's `Bf:` and `MPos` in every report and
+buys nothing the cancel does not already give.
+
+## "Homed since connect" is the connector's belief, not the machine's (`0118` slice 2a, J5, 2026-11-23)
+
+The flag is set by the end of a `$H` and cleared by an alarm, a loss, a reconnect and a reset the
+connector did not ask for. A machine whose steppers lost steps, or whose axes were moved by hand
+with the motors released after homing, is still "homed", so the travel clamp trusts a position that
+is no longer true; a controller without limit switches that reports `ok` to `$H` is trusted too.
+
+**Resolution:** accepted; GRBL's own soft limits (`$20`) stay the last guard, as for any sender.
+
+## `curvyo-editor-wasm` depends on `curvyo-laser-core` directly (observed in `0141`, 2026-11-23)
+
+ADR 0034 §2 and the ADR 0011 note of 2026-11-02 list `editor-wasm → extension-core` only, but
+`curvyo-editor-wasm/Cargo.toml` depends on `curvyo-laser-core`, and the session calls it in many
+modules (settings, operations, job, fixtures, materials, library sync); ui-core calls it outside
+`extensions.rs` as well. The `Extension` trait of ADR 0080 covers only the registry dispatch and
+does not absorb these calls. **Resolution:** an ADR that either records the edge as accepted (the
+laser is a compiled-in, trusted extension the session drives) or moves the calls behind ui-core;
+trigger: a second manufacturing extension that needs the same session plumbing.
+
+## Rails scroll and a single column on small screens (customer, 2026-11-23)
+
+Adding the Generators tool to the More tools card (spec `0141`, Frage 327) makes the tool rails taller;
+in the smallest window (560 px) column A already scrolls under the Tools card by an ad-hoc rule.
+**Resolution:** rework the rails so that they scroll to fit any screen height, and on a small screen
+show all rails as one column, below each other (customer, 2026-11-23: "simply there for now").
+Trigger: the next card that grows, or the first report of a hidden tool on a small screen.
+
+## Thread-local extension settings in `curvyo-ui-core` (observed in `0141`, 2026-11-23)
+
+`curvyo-ui-core/src/extensions.rs` keeps the session's `ExtensionSettings` in a thread-local
+(`set_active_extension_settings`, set by `Session::recording_unguarded`), read by
+`group_transform::commit_group` for the resize of a generated object. This is ambient state in a
+`*-core` crate (CLAUDE.md §6: callers pass everything in): a commit path not entered through the
+session reads stale or default settings (everything enabled). **Resolution:** `commit_group` and its
+eight callers take `&ExtensionSettings` (or it joins `ScaleModes`), and the thread-local goes.
+Trigger: the next change to `commit_group`'s signature, or before `0099`'s instance arm lands.
+
+## Generator UX review leftovers (observed in `0141`, 2026-11-23)
+
+UX review of `0141` was fixed except for three deferred items (UX notes §9, §10, §13), all additive:
+(1) one Generator block for several selected generated objects of one kind, with Mixed where values
+differ and a typed value writing all; today a multi-selection shows no block; (2) the knob's hover
+dimension look and the double-click entry chip of a knob; (3) step names read from the step's own fields
+(`gk`, `gp`) so that the History tab shows "Gear: Teeth" after a reopen; today the kind-specific name
+lives in the session's undo stack and a reopened file shows the label's fallback ("Change parameter").
+**Resolution:** (1) a shared-value read over several objects in `instance.rs`; (2) the knob overlay and an
+entry chip in the session; (3) the history row reads the step's fields in `curvyo-document-core`.
+Trigger: the first customer report, or `0099`'s instance arm.
+
+## Rounded: the Inkscape goldens are mostly hand-computed (`0145` slice 1, 2026-11-23)
+
+The formula of `ring_rounded.rs` matches the one real Inkscape 1.4.4 save in the repo (the
+`s_round` star of `curvyo-ui-core/tests/fixtures/svg/inkscape_shapes.svg`, q = 0.3, 5 points, Ratio
+0.4: the handle lengths and tangents agree to 1e-5). The other values (q -1, -0.3, 1, 3 and the
+hexagon) are hand-computed from `adrs.md` decision 1 (`rounded_0145.rs` in `curvyo-ui-core`,
+marked provisional). **Resolution:** the customer exports them from Inkscape 1.4
+(`adrs.md` decision 7); the issue is ISSUE-NEEDED.
+
+## Rounded: what the first build leaves out (`0145` slice 1, 2026-11-23)
+
+The minor ticks under Ctrl, the "Drag ghost" rendering of the looped shape during the drag
+(the preview is the existing live outline), the double-click entry chip on the knob being checked
+in a browser, and the centre handle yielding while the knob is merely hovered. **Resolution:** a
+look at the demo decides which of them the customer wants.
+
+## Rounded: criterion 12 is not met, and the 4 px rule of criterion 1 fails on dense stars (`0145` slice 1, 2026-11-23)
+
+- **Criterion 12 (2 ms per pointer event, flatten included) is not met for the 1024-point star at
+  q = 10.** Measured in the test profile (`curvyo-editor-wasm/tests/rounded_0145.rs`): the outline
+  0.1 ms, a pointer event of the drag under 2 ms, flattening at the display tolerance of 0.25 px
+  about 4 ms (55 000 segments), and the whole frame (`frame_draw_list`) of a drag about 54 ms. The
+  5-point star at q = -10 is within the budget (frame 1.6 ms). The test bounds the flatten at
+  10 ms and the frame at 500 ms and says so. **Resolution:** the architect and the customer decide
+  (clip the outline to the view before flattening, or lower the point count the budget applies to).
+- **Criterion 1 (a knob never within 4 px of another glyph at rest) fails for some stars.** The
+  Rounded knob against the other glyphs, measured: 7 points at ratio 0.3 and 96 px (gap -6 px), 8
+  points at ratio 0.7 (-0.2 px), 12 points at ratio 0.3 (-7 px); in the property test of
+  `param_handles.rs` the Rounded knob is left out of the star case and `the_rounded_knob_keeps_four_pixels_on_regular_shapes`
+  covers only 5 and 6 points at ratio 0.38 to 0.5 from 104 px (6 points at ratio 0.4 and 96 to 103 px: gap -5 px, the Curve knob 5 px from the Rounded knob). The Curve knob, placed after the
+  Rounded knob, falls back to clearing the glyphs and the inner knob only when it cannot clear all
+  of them, so it may sit within 4 px of the Rounded knob. Below 96 px and for dense stars (ratio
+  below 0.2, many points) the same happens. **Resolution:** a look at the demo; the knobs could
+  take a second ring of positions or the Curve knob could yield to Rounded.
+
+## Randomized: criterion 30's flatten is not met at r = 10, q = 10 (`0145` slice 3, 2026-11-24)
+
+The outline of a 1024-point star at `r = 10`, `q = 10` is recomputed in about 0.4 ms (test profile,
+`curvyo-editor-wasm/tests/randomized_0145.rs`), within the 2 ms of criterion 30, and a 5-point star
+at `r = -10`, `q = -10` flattens in 0.04 ms. Flattening the 1024-point star for the display at
+0.25 px gives about 165 000 segments in about 8 ms: handles scaled by `1 + r*d4` (up to 6 times the
+Rounded handle) make three times the segments of slice 1's 55 000, so the 2 ms for outline plus
+flatten is not met, as for criterion 12 of slice 1 (same row above). In the release profile: outline 0.11 ms, flatten 4.4 ms, a drag event 6 µs, the frame 38 ms, so outline plus flatten
+is about 4.5 ms against 2 ms. The test bounds the flatten at
+10 ms, asserted in the release profile only. **Resolution:** the same decision as for criterion 12
+(clip to the view before flattening, or lower the point count the budget applies to).
+
+## The fake controller's frame ends by its line pace, not by its head (`0118` slice 2b, F6, 2026-11-23)
+
+The fake controller finishes a frame when its lines have run at the set rate, while its head traces
+the outline at the frame feed; the two timelines differ, so a fast fake line rate ends the frame
+before the head arrived. The GRBL controller ends a frame only after the planner is idle.
+
+**Resolution:** accepted; the fake serves tests and demos without a machine, and the simulator tests
+cover the real order.
+## Generator geometry uses bare `f64` millimetres (observed in `0147`, 2026-11-24)
+`curvyo-generators-core` keeps the public edges typed (`Length`, `Point` in `SlitPattern`, `Band`,
+`Window`, `Footprint::rounded_rect`), but the internal geometry (`Slot`, `Footprint` spans, `Hollow`,
+`Sizes`, the layout pieces, `Contour` pieces) calculates in plain `f64` millimetres and radians, as the
+gear and box code before it (CLAUDE.md §5: units are newtypes). **Resolution:** a `Mm` newtype (and an
+`Angle`) used by `contour.rs`, `footprint.rs` and `wall*.rs` together, once a second path-based generator
+(`0149`) shares them. Trigger: the first unit mix-up, or `0149`'s slice 1.
+
+## Rounded on the ellipse: the look is the customer's call, no rectangle (`0145` slice 2, 2026-11-24)
+
+The ellipse is drawn on the unit 4-ring E, S, W, N scaled by `rx`, `ry`; only `q_c = 0.3905`
+gives today's ellipse, every other value is a diamond-to-flower family that the customer judges
+at the demo. The rectangle keeps its corner radii (Frage 326, answered B). A rounded ellipse
+exports as a path with the shadow (Inkscape has no live equivalent, so `d` is the outline) and
+imports back live from the seventh shadow number. **Resolution:** none planned; a squircle would be its own
+spec.
+
+## A `NodeId` doubles as the target of one part (`0147` slice 3, 2026-11-26)
+
+A part target `member.<node>#<part>` travels as a `NodeId` that carries the part key inline
+(`NodeId::with_part`, ADR 0082 §10), so `OperationSnapshot.members` and `curvyo-laser-core`'s nearest
+rule needed no change. Such an id names no tree node; every consumer that looks an id up in the tree
+must use `NodeId::node()` first, and nothing in the type says so. **Resolution:** an owned `Target`
+(node path or node plus part) through `OperationSnapshot.members` and the laser rule. Trigger: a second
+kind of target that is not a tree node (a path box's `wall-<n>` is the same kind and does not count),
+or a bug from an id with a part reaching a tree lookup.
+
+## Parts row hover and part context menu (`0147` slice 3, 2026-11-26)
+
+The Parts row of the Generator block does not highlight its part on the canvas on hover, and the
+part has no context-menu entry for Detach or Attach (UX notes §9 lets slice 3 leave both out). **Resolution:** build them only if
+the customer asks at the demo.
+
+
+## `curve25519-dalek` 4.1.3 stays in the tree through `spake2` 0.4 (RUSTSEC-2026-0620, 2026-11-29)
+
+[RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620.html): scalar multiplication in the
+AVX-512 backend of `curve25519-dalek` can give wrong results; patched in 5.1.0 only. `curvyo-crypto-core`
+and `ed25519-dalek` are on 5.1.0. `spake2` 0.4 (`curvyo-connector-io`, ADR 0035) requires
+`curve25519-dalek` 4, which has no patched release. The 4.0 to 4.1.3 line selects that backend only when
+built with a nightly compiler; `rust-toolchain.toml` pins stable, so the builds we ship do not contain it.
+The advisory is on the `ignore` lists of `deny.toml` and `.github/workflows/audit.yml`.
+**Resolution:** move to `spake2` 0.5 (on `curve25519-dalek` 5) when it is released, then remove both
+ignore entries. Trigger: the `spake2` 0.5 release, or any move of the toolchain pin off stable.
+
+## The stitch font catalogue's history grows with every full regeneration (ADR 0100, 2026-12-02)
+
+The fork `curvyo/embroidery-fonts` keeps its converted fonts on the `catalogue` branch. Unchanged
+folders keep byte-identical output. A converter bump that changes the bytes (`zip`, `flate2`,
+`write-fonts`, the geometry) adds the whole catalogue to the history again: an estimated 100 to
+250 MB compressed, measured at the first run. The fork's README reports the size (criterion 182);
+nothing is capped (the customer's rule on sizes).
+**Resolution:** squash the `catalogue` history (a force-push on a branch Curvyo reads), only with the
+customer's approval. Trigger: the repository nears GitHub's recommended 1 GB.
+
+## Join and Split do not renumber the `tabs.` and `entry.` outline references (`0172`, 2026-12-05)
+
+Join, Split and Combine move outlines of compound paths; they renumber text carriers
+(`renumber_carried_outlines`) but not the outline references (`"<n>"`, `"<path>:<n>"`) in the `tabs.` and
+`entry.` records of the operations that target the path. Remove small paths (`remove_small_paths`) does
+renumber them (`renumber_outline_records` in `curvyo-document-core/src/small_path_removal.rs`).
+**Resolution:** let Join, Split and Combine call the same renumbering with their own mapping. Trigger: the
+first report of a tab or start point on the wrong outline after one of them.
