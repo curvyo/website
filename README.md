@@ -23,7 +23,8 @@ docs/index.html       generated entry page that links the documents by group
 docs/SOURCE.txt       the product commit the snapshot comes from, and what was left out
 tools/sync-docs.sh    re-copies docs/ from a product checkout
 tools/build-docs-index.py  rebuilds docs/index.html (called by sync-docs.sh)
-tools/check.sh        checks lang, title, description, viewport, links and anchors
+tools/check.sh        checks lang, title, description, viewport, links, anchors, image alt text and size attributes
+assets/screens/       editor screenshots (WebP) and, in source/, the demo documents
 ```
 
 Design: off-white and near-black with one accent colour, `#2F6FEE`, the brand accent of the product's `docs/design-system.md`. The accent is used for fills and graphics; text links use a darker shade of the same hue (and a lighter one in dark mode) to keep AA contrast.
@@ -31,8 +32,32 @@ Design: off-white and near-black with one accent colour, `#2F6FEE`, the brand ac
 ## Content rules
 
 - Claim only what a Done spec of the product repository delivers. Planned work appears at most as one line, marked as planned.
-- No screenshots, no invented numbers, no email addresses, no personal names.
+- Screenshots only of the real editor (see "Screenshots"), no invented numbers, no email addresses, no personal names.
 - Everything in this repository is English.
+
+## Screenshots
+
+`assets/screens/*-light.webp` are real screenshots of the Curvyo browser build (editor 1440x900 CSS px, device scale factor 2, WebP quality 72 to 78, each under 250 KB). Only a light shot exists: the editor has no dark theme yet (product `docs/design-system.md`: "Only one theme exists (light)"). Replace them with real-GPU shots when convenient; headless SwiftShader draws edges slightly differently.
+
+Demo documents (made for this site, no private data) are in `assets/screens/source/`:
+
+- `demo-landscape.svg`: card, sun, two hill paths, two wave lines, a star, two dots, named objects.
+- `demo-clip.svg`: a gradient rectangle and a six-pointed star polygon.
+
+How they were made (product checkout `curvyo/`, branch of your choice, nothing in it is changed):
+
+```sh
+cd curvyo/frontend && npm run build:wasm && npx vite --port 5391 --host 127.0.0.1
+```
+
+Open `http://127.0.0.1:5391/` in Chromium (headless works: `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`, viewport 1440x900, scale 2, driven over the DevTools protocol), then for each shot:
+
+- `editor-overview`: File > Open `demo-landscape.svg`, Style tab, click the sun.
+- `draw-nodes`: open `demo-landscape.svg`, Layers tab, Node tool (N), click the far hill shape, click its second node (the one on the left hump) to show its handles.
+- `clip-gradient`: open `demo-clip.svg`, Layers tab, select "Star shape" and "Dusk gradient", click Set clip, click an empty spot of the pasteboard.
+- `laser-toolpath`: Machines tab, expand "Generic laser", Add page; Import `demo-landscape.svg` (selected, press the operation Cut), in Layers select Wave 1 and Wave 2 and press Score, select Star and press Engrave; open the Operations tab, press Toolpath view, Ctrl+wheel to zoom out, wheel to pan, Hide panel.
+
+Convert with Pillow: `Image.open(png).convert("RGB").save(out, "WEBP", quality=75, method=6)`.
 
 ## Sync the documentation
 

@@ -30,7 +30,9 @@ class P(HTMLParser):
             if a.get("name") == "description" and a.get("content", "").strip(): self.desc = True
         for k in ("href", "src"):
             if k in a and a[k] is not None: self.refs.append((tag, a[k]))
-        if tag == "img" and "alt" not in a: self.refs.append(("img-no-alt", ""))
+        if tag == "img":
+            if not a.get("alt", "").strip(): self.refs.append(("img-no-alt", ""))
+            if not (a.get("width", "").isdigit() and a.get("height", "").isdigit()): self.refs.append(("img-no-size", a.get("src", "")))
     def handle_endtag(self, tag):
         if tag == "title": self._t = False
     def handle_data(self, d):
@@ -53,7 +55,9 @@ for path, p in sorted(pages.items()):
     if not p.viewport: errors.append(f"{rel}: missing meta viewport")
     for tag, ref in p.refs:
         if tag == "img-no-alt":
-            errors.append(f"{rel}: <img> without alt"); continue
+            errors.append(f"{rel}: <img> without alt text"); continue
+        if tag == "img-no-size":
+            errors.append(f"{rel}: <img {ref}> without numeric width and height"); continue
         u = urlparse(ref)
         if u.scheme in ("http", "https", "mailto", "tel", "data", "javascript"):
             if u.scheme in ("http", "https") and tag in ("script", "link", "img", "source"):

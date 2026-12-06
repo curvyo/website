@@ -24,7 +24,7 @@
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
-    <div class="wrap hero-grid">
+    <div class="wrap hero-grid single">
       <div>
         <p class="eyebrow">Draw, prepare, produce.</p>
         <h1 id="hero-title">One vector app, from the first line to the machine.</h1>
@@ -34,16 +34,12 @@
           <a class="btn secondary" href="docs/index.html">Documentation</a>
         </div>
       </div>
-      <svg viewBox="0 0 320 240" role="img" aria-labelledby="hero-art-title" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent)">
-        <title id="hero-art-title">A Bézier curve with two nodes and their handles</title>
-        <path d="M40 180 C 80 40, 220 40, 280 150" stroke-width="4"/>
-        <path d="M40 180 L 80 40 M280 150 L 220 40" stroke-width="1.5" stroke-dasharray="5 6" opacity=".7"/>
-        <circle cx="80" cy="40" r="6" fill="var(--bg)"/>
-        <circle cx="220" cy="40" r="6" fill="var(--bg)"/>
-        <rect x="33" y="173" width="14" height="14" fill="currentColor" stroke="none"/>
-        <rect x="273" y="143" width="14" height="14" fill="currentColor" stroke="none"/>
-        <path d="M20 212 H300" stroke-width="1.5" opacity=".5"/>
-      </svg>
+    </div>
+    <div class="wrap">
+      <figure class="shot">
+        <img src="assets/screens/editor-overview-light.webp" width="2880" height="1800" alt="The Curvyo editor with a landscape drawing: tool rail and toolbar on the left, the drawing page in the middle, the Style panel on the right with the orange sun selected." decoding="async">
+        <figcaption>The Curvyo editor in the browser, with a small demo drawing.</figcaption>
+      </figure>
     </div>
   </section>
 

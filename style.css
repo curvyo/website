@@ -117,3 +117,8 @@ section { padding: clamp(2.5rem, 7vw, 5rem) 0; }
 @media (max-width: 30rem) {
   nav a { margin-left: .8rem; }
 }
+
+.hero-grid.single { grid-template-columns: 1fr; }
+.shot { margin: 1.75rem 0; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #e8e8eb; }
+.shot figcaption { margin-top: .6rem; font-size: .92rem; color: var(--muted); }
