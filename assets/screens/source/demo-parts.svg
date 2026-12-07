@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="200mm" height="120mm" viewBox="0 0 200 120">
+  <rect id="plate" inkscape:label="Plate" x="10" y="10" width="110" height="90" rx="10" fill="none" stroke="#2b3a55" stroke-width="0.5"/>
+  <circle id="hole-1" inkscape:label="Hole 1" cx="30" cy="30" r="5" fill="none" stroke="#2b3a55" stroke-width="0.5"/>
+  <circle id="hole-2" inkscape:label="Hole 2" cx="100" cy="30" r="5" fill="none" stroke="#2b3a55" stroke-width="0.5"/>
+  <circle id="hole-3" inkscape:label="Hole 3" cx="30" cy="80" r="5" fill="none" stroke="#2b3a55" stroke-width="0.5"/>
+  <circle id="hole-4" inkscape:label="Hole 4" cx="100" cy="80" r="5" fill="none" stroke="#2b3a55" stroke-width="0.5"/>
+  <path id="slot" inkscape:label="Slot" d="M53 55 H77 a8 8 0 0 1 0 16 H53 a8 8 0 0 1 0 -16 Z" fill="none" stroke="#2b3a55" stroke-width="0.5"/>
+  <polygon id="gear" inkscape:label="Gear" points="160,20 168,28 180,26 182,38 192,44 186,54 190,66 178,68 170,78 160,70 150,78 142,68 130,66 134,54 128,44 138,38 140,26 152,28" fill="none" stroke="#2b3a55" stroke-width="0.5"/>
+</svg>

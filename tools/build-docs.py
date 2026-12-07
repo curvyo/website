@@ -432,8 +432,8 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="brand" href="{r}index.html">Curvyo</a>
-    <nav aria-label="Main">
+    <a class="brand" href="{r}index.html"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 22C5 8 27 8 27 22" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="5" cy="22" r="3" fill="currentColor"/><circle cx="27" cy="22" r="3" fill="currentColor"/></svg>Curvyo</a>
+    <nav class="site-nav" aria-label="Main">
       <a href="{r}index.html">Home</a>
       <a href="{r}index.html#why">Why Curvyo</a>
       <a href="{r}features.html">Features</a>
@@ -447,10 +447,18 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
 </main>
 </div>
 <footer class="site-footer">
-  <div class="wrap">
-    <p><strong>Curvyo</strong>. One vector app to draw, prepare and produce.</p>
-    <p><a href="{r}features.html">Features</a> &middot; <a href="{r}docs/index.html">Documentation</a> &middot; <a href="https://github.com/curvyo/curvyo">Source code</a></p>
-    <p>Free software, AGPL-3.0-or-later. This page loads no scripts, fonts or trackers.</p>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="{r}index.html"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 22C5 8 27 8 27 22" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="5" cy="22" r="3" fill="currentColor"/><circle cx="27" cy="22" r="3" fill="currentColor"/></svg>Curvyo</a>
+      <p>One vector app to draw, prepare and produce.</p>
+    </div>
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="{r}index.html">Home</a>
+      <a href="{r}features.html">Features</a>
+      <a href="{r}docs/index.html">Documentation</a>
+      <a href="https://github.com/curvyo/curvyo">Source code</a>
+    </nav>
+    <p class="foot-note">Free software, AGPL-3.0-or-later. This site makes no third-party requests and loads no scripts or trackers.</p>
   </div>
 </footer>
 </body>

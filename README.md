@@ -16,7 +16,7 @@ tools/build.sh && python3 -m http.server 8000 -d _site
 ```text
 index.html            home: promise, machine families, simple by design, features, how it works, roadmap
 features.html         detail per area (Draw, Prepare, Produce, Trust); each item carries data-spec with its source spec
-style.css             the only stylesheet (system fonts, light and dark by prefers-color-scheme)
+style.css             the only stylesheet for the pages and the docs chrome (light and dark by prefers-color-scheme)
 favicon.svg
 docs/                 snapshot of the product repository's docs/ (Markdown source; only the generated HTML is published)
 docs/SOURCE.txt       the product commit the snapshot comes from, and what was left out
@@ -25,10 +25,11 @@ tools/build.sh        builds _site/: copies the pages and assets, generates the 
 tools/build-docs.py   renders docs/**/*.md to _site/docs/**/*.html (stdlib only): docs index, navigation, table of contents, heading anchors
 tools/docs.css        styles of the generated docs pages (published as docs/docs.css)
 tools/check.sh        builds, then checks every generated page: lang, title, description, viewport, ids, links, anchors, image alt text and size attributes
+assets/fonts/         Inter variable font, Latin subset (woff2, self-hosted, SIL OFL 1.1: Inter-OFL.txt)
 assets/screens/       editor screenshots (WebP) and, in source/, the demo documents
 ```
 
-Design: off-white and near-black with one accent colour, `#2F6FEE`, the brand accent of the product's `docs/design-system.md`. The accent is used for fills and graphics; text links use a darker shade of the same hue (and a lighter one in dark mode) to keep AA contrast.
+Design: Swiss minimal. Paper off-white and near-black with one accent colour, `#2F6FEE`, the brand accent of the product's `docs/design-system.md`. The accent is used for fills and graphics; text links use a darker shade of the same hue (and a lighter one in dark mode) to keep AA contrast. Type is Inter (self-hosted, `font-display: swap`, system fonts as fallback) with one heading scale; hairline rules and plain white cards, one editorial dark band (Why Curvyo), screenshots in a device-free frame with a soft shadow. The site makes no third-party requests.
 
 ## Content rules
 

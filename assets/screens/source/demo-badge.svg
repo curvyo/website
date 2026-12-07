@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+  <circle id="Badge" cx="50" cy="50" r="44" fill="none" stroke="#2f4b5c" stroke-width="3"/>
+  <path id="Leaf" d="M50 80 C20 70 18 38 50 22 C82 38 80 70 50 80 Z" fill="#3f8f5f"/>
+  <path id="Vein" d="M50 78 L50 30" fill="none" stroke="#e8b04a" stroke-width="2.5" stroke-linecap="round"/>
+  <path id="Ring" d="M18 50 C30 40 40 60 50 50 C60 40 70 60 82 50" fill="none" stroke="#2f4b5c" stroke-width="2"/>
+  <polygon id="Star" points="50,8 53,16 61,16 55,21 57,29 50,24 43,29 45,21 39,16 47,16" fill="#3f8f5f"/>
+</svg>

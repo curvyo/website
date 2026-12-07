@@ -13,8 +13,8 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="brand" href="index.html">Curvyo</a>
-    <nav aria-label="Main">
+    <a class="brand" href="index.html"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 22C5 8 27 8 27 22" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="5" cy="22" r="3" fill="currentColor"/><circle cx="27" cy="22" r="3" fill="currentColor"/></svg>Curvyo</a>
+    <nav class="site-nav" aria-label="Main">
       <a href="index.html">Home</a>
       <a href="index.html#why">Why Curvyo</a>
       <a href="features.html" aria-current="page">Features</a>
@@ -23,7 +23,7 @@
   </div>
 </header>
 <main id="main">
-  <section class="hero fhero" aria-labelledby="page-title">
+  <section class="page-hero" aria-labelledby="page-title">
     <div class="wrap narrow">
       <p class="eyebrow">Features</p>
       <h1 id="page-title">Everything between the idea and the machine.</h1>
@@ -49,8 +49,10 @@
 
   <section class="fsec" id="draw" aria-labelledby="draw-title">
     <div class="wrap">
-      <h2 id="draw-title">Draw &amp; edit</h2>
-      <p class="promise">A precise vector editor in millimetres, with the tools a maker reaches for.</p>
+      <div class="fhead">
+        <div><p class="eyebrow" aria-hidden="true">01</p><h2 id="draw-title">Draw &amp; edit</h2></div>
+        <p class="promise">A precise vector editor in millimetres, with the tools a maker reaches for.</p>
+      </div>
       <div class="shot-row">
         <figure class="shot">
           <img src="assets/screens/draw-nodes-light.webp" width="2880" height="1800" alt="The node tool on a selected hill shape: its nodes, one with its two Bézier handles, and the Layers panel listing the objects of the drawing." loading="lazy" decoding="async">
@@ -76,10 +78,12 @@
     </div>
   </section>
 
-  <section class="fsec alt" id="fonts" aria-labelledby="fonts-title">
+  <section class="fsec band" id="fonts" aria-labelledby="fonts-title">
     <div class="wrap">
-      <h2 id="fonts-title">Text &amp; fonts</h2>
-      <p class="promise">Fonts live inside Curvyo, and you pick them by looking, not by name.</p>
+      <div class="fhead">
+        <div><p class="eyebrow" aria-hidden="true">02</p><h2 id="fonts-title">Text &amp; fonts</h2></div>
+        <p class="promise">Fonts live inside Curvyo, and you pick them by looking, not by name.</p>
+      </div>
       <div class="fcards">
         <article class="fcard" data-spec="0075 0083"><h3>Curvyo's own font folder</h3><p>Add fonts to Curvyo, also from a .zip, without installing them on your system. Remove them just as easily.</p></article>
         <article class="fcard" data-spec="0077 0082"><h3>Font browser with preview</h3><p>Your own text set in every font as a grid of tiles beside the drawing, with a size slider and a glyph table. One click applies a font.</p></article>
@@ -94,8 +98,10 @@
 
   <section class="fsec" id="trace" aria-labelledby="trace-title">
     <div class="wrap">
-      <h2 id="trace-title">Tracing</h2>
-      <p class="promise">From a picture to clean, light paths: good automatic settings, full control when you want it.</p>
+      <div class="fhead">
+        <div><p class="eyebrow" aria-hidden="true">03</p><h2 id="trace-title">Tracing</h2></div>
+        <p class="promise">From a picture to clean, light paths: good automatic settings, full control when you want it.</p>
+      </div>
       <div class="fcards">
         <article class="fcard" data-spec="0025 0089"><h3>Automatic analysis</h3><p>Curvyo reads the picture (colours, background, noise, stroke widths) and proposes the method and settings. Presets per purpose, such as logo or line art.</p></article>
         <article class="fcard" data-spec="0089"><h3>Multicolour</h3><p>Colour areas share one boundary, from an automatic palette plus colours you pick with the pipette.</p></article>
@@ -107,10 +113,12 @@
     </div>
   </section>
 
-  <section class="fsec alt" id="libraries" aria-labelledby="libraries-title">
+  <section class="fsec band" id="libraries" aria-labelledby="libraries-title">
     <div class="wrap">
-      <h2 id="libraries-title">Libraries &amp; generators</h2>
-      <p class="promise">Ready-made parts from local and online libraries, and live generators you change by their numbers.</p>
+      <div class="fhead">
+        <div><p class="eyebrow" aria-hidden="true">04</p><h2 id="libraries-title">Libraries &amp; generators</h2></div>
+        <p class="promise">Ready-made parts from local and online libraries, and live generators you change by their numbers.</p>
+      </div>
       <div class="fcards">
         <article class="fcard" data-spec="0152 0153"><h3>Library browser</h3><p>Big previews, filters and a local search that also knows related words ("trash" finds delete).</p></article>
         <article class="fcard" data-spec="0138 0157"><h3>Online catalogues and Iconify</h3><p>Icons from Iconify, a Curvyo catalogue and any Git catalogue you add, private ones too. The licence is shown per item.</p></article>
@@ -126,8 +134,10 @@
 
   <section class="fsec" id="prepare" aria-labelledby="prepare-title">
     <div class="wrap">
-      <h2 id="prepare-title">Prepare &amp; manufacture</h2>
-      <p class="promise">Each machine set-up is a page next to your drawing: all visible at once, no mode to switch, and the artwork stays untouched.</p>
+      <div class="fhead">
+        <div><p class="eyebrow" aria-hidden="true">05</p><h2 id="prepare-title">Prepare &amp; manufacture</h2></div>
+        <p class="promise">Each machine set-up is a page next to your drawing: all visible at once, no mode to switch, and the artwork stays untouched.</p>
+      </div>
       <figure class="shot">
         <img src="assets/screens/laser-toolpath-light.webp" width="2880" height="1800" alt="The Toolpath view of a laser page: red cut lines, a hatched engraved star, numbered runs, dashed travel moves and a play bar showing the total time." loading="lazy" decoding="async">
         <figcaption>Laser Toolpath view: run order, travel moves and total time, from the same moves the G-code file contains.</figcaption>
@@ -147,10 +157,26 @@
     </div>
   </section>
 
-  <section class="fsec alt" id="machines" aria-labelledby="machines-title">
+  <section class="fsec band" id="machines" aria-labelledby="machines-title">
     <div class="wrap">
-      <h2 id="machines-title">Machines &amp; control</h2>
-      <p class="promise">Four machine families with real output, and a small connector that runs the machine for you.</p>
+      <div class="fhead">
+        <div><p class="eyebrow" aria-hidden="true">06</p><h2 id="machines-title">Machines &amp; control</h2></div>
+        <p class="promise">Four machine families with real output, and a small connector that runs the machine for you.</p>
+      </div>
+      <div class="shot-row three">
+        <figure class="shot">
+          <img src="assets/screens/plotter-job-light.webp" width="2880" height="1800" alt="A cutting plotter page with the landscape drawing: numbered runs and dashed travel moves on the canvas, and the Operations panel with a Draw and a Cut operation, Cricut Maker 3 output as Design Space SVG, the cut, draw and travel lengths, and an Export job file button." loading="lazy" decoding="async">
+          <figcaption>Cutting plotter: Draw and Cut operations, lengths and the tool load.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/screens/embroidery-stitches-light.webp" width="2880" height="1800" alt="An embroidery page in the stitch simulation: a round badge with a satin ring, a tatami-filled shape with a star and a wavy running line; the Operations panel lists Tatami fill, Satin and Running stitch with their times, DST output, and 5,244 stitches in three colours." loading="lazy" decoding="async">
+          <figcaption>Embroidery: fill, satin and running stitch, simulated stitch by stitch.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/screens/cnc-toolpath-light.webp" width="2880" height="1800" alt="A CNC page with a plate and a star shape: outside and inside profile toolpaths, four round holes, a pocket cleared in rings and dashed rapid moves; the Operations panel lists Profile and Pocket operations for a Generic GRBL router with a time of about 23 minutes." loading="lazy" decoding="async">
+          <figcaption>CNC: profiles and a pocket for a GRBL router, with the run time.</figcaption>
+        </figure>
+      </div>
       <div class="fcards">
         <article class="fcard" data-spec="0029 0026"><h3>Laser cutters</h3><p>Reusable machine profiles and GRBL G-code. The only family that has run real jobs so far.</p></article>
         <article class="fcard" data-spec="0159"><h3>Cutting plotters</h3><p>Cut and Draw, score and perforate, blade offset, overcut and weeding. Design Space SVG, HPGL, GPGL and DXF.</p></article>
@@ -166,8 +192,10 @@
 
   <section class="fsec" id="sync" aria-labelledby="sync-title">
     <div class="wrap">
-      <h2 id="sync-title">Sync &amp; workflow</h2>
-      <p class="promise">Your work on all your devices and with other makers, end to end encrypted, and a history that forgets nothing until you say so.</p>
+      <div class="fhead">
+        <div><p class="eyebrow" aria-hidden="true">07</p><h2 id="sync-title">Sync &amp; workflow</h2></div>
+        <p class="promise">Your work on all your devices and with other makers, end to end encrypted, and a history that forgets nothing until you say so.</p>
+      </div>
       <div class="fcards">
         <article class="fcard" data-spec="0096"><h3>Sync your devices</h3><p>Pair a computer or a browser once with a code. No account, no password.</p></article>
         <article class="fcard" data-spec="0116 0151 0161"><h3>Libraries everywhere</h3><p>Your fonts, machine profiles, materials, tools and generator presets follow you, each item switchable.</p></article>
@@ -181,10 +209,12 @@
     </div>
   </section>
 
-  <section class="fsec alt" id="trust" aria-labelledby="trust-title">
+  <section class="fsec band" id="trust" aria-labelledby="trust-title">
     <div class="wrap">
-      <h2 id="trust-title">Trust &amp; formats</h2>
-      <p class="promise">Your work stays yours, in files other tools can read.</p>
+      <div class="fhead">
+        <div><p class="eyebrow" aria-hidden="true">08</p><h2 id="trust-title">Trust &amp; formats</h2></div>
+        <p class="promise">Your work stays yours, in files other tools can read.</p>
+      </div>
       <div class="fcards">
         <article class="fcard" data-spec="R-SYS-002 0001"><h3>Local-first</h3><p>A project is one <code>.curvyo</code> file on your computer, fully usable without a network.</p></article>
         <article class="fcard" data-spec="R-SYS-007"><h3>No telemetry</h3><p>No usage data about you leaves your machine. Data leaves only for features you switch on.</p></article>
@@ -194,10 +224,12 @@
     </div>
   </section>
 
-  <section class="fsec alt" id="ahead" aria-labelledby="ahead-title">
+  <section class="fsec" id="ahead" aria-labelledby="ahead-title">
     <div class="wrap">
-      <h2 id="ahead-title">Where we are heading</h2>
-      <p class="promise">Ideas we want to follow next.</p>
+      <div class="fhead">
+        <div><p class="eyebrow" aria-hidden="true">09</p><h2 id="ahead-title">Where we are heading</h2></div>
+        <p class="promise">Ideas we want to follow next.</p>
+      </div>
       <div class="fcards">
         <article class="fcard" data-spec="0066"><h3>Sketch: repeat and mirror</h3><p>Count parameters, Repeat and a Mirror axis for sketches.</p></article>
         <article class="fcard" data-spec="0033"><h3>Stroke brushes</h3><p>Brushes along a stroke (width profile, stamp, pattern), expanded to paths for jobs.</p></article>
@@ -214,18 +246,33 @@
   </section>
 
   <section aria-labelledby="notes-title">
-    <div class="wrap narrow">
-      <h2 id="notes-title">A work in progress</h2>
-      <p class="note">Curvyo is under active development and not yet released; many features work but are not yet fully polished. Output for plotters, embroidery and CNC is verified with golden files and simulators; only the laser path has run real jobs so far. Names of other products appear only to say which file or machine format Curvyo reads or writes.</p>
-      <div class="actions"><a class="btn" href="docs/index.html">Read the documentation</a><a class="btn secondary" href="index.html#why">Why Curvyo</a></div>
+    <div class="wrap">
+      <div class="closing">
+        <div>
+          <p class="eyebrow">Status</p>
+          <h2 id="notes-title">A work in progress</h2>
+        </div>
+        <div>
+          <p class="note">Curvyo is under active development and not yet released; many features work but are not yet fully polished. Output for plotters, embroidery and CNC is verified with golden files and simulators; only the laser path has run real jobs so far. Names of other products appear only to say which file or machine format Curvyo reads or writes.</p>
+          <div class="actions"><a class="btn" href="docs/index.html">Read the documentation <span class="arrow" aria-hidden="true">&rarr;</span></a><a class="btn secondary" href="index.html#why">Why Curvyo</a></div>
+        </div>
+      </div>
     </div>
   </section>
 </main>
 <footer class="site-footer">
-  <div class="wrap">
-    <p><strong>Curvyo</strong>. One vector app to draw, prepare and produce.</p>
-    <p><a href="index.html">Home</a> &middot; <a href="docs/index.html">Documentation</a> &middot; <a href="https://github.com/curvyo/curvyo">Source code</a></p>
-    <p>Free software, AGPL-3.0-or-later. This page loads no scripts, fonts or trackers.</p>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="index.html"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 22C5 8 27 8 27 22" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="5" cy="22" r="3" fill="currentColor"/><circle cx="27" cy="22" r="3" fill="currentColor"/></svg>Curvyo</a>
+      <p>One vector app to draw, prepare and produce.</p>
+    </div>
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="docs/index.html">Documentation</a>
+      <a href="https://github.com/curvyo/curvyo">Source code</a>
+    </nav>
+    <p class="foot-note">Free software, AGPL-3.0-or-later. This site makes no third-party requests and loads no scripts or trackers.</p>
   </div>
 </footer>
 </body>
