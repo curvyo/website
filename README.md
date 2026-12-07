@@ -55,7 +55,7 @@ Open `http://127.0.0.1:5391/` in Chromium (headless works: `--use-gl=angle --use
 - `editor-overview`: File > Open `demo-landscape.svg`, Style tab, click the sun.
 - `draw-nodes`: open `demo-landscape.svg`, Layers tab, Node tool (N), click the far hill shape, click its second node (the one on the left hump) to show its handles.
 - `clip-gradient`: open `demo-clip.svg`, Layers tab, select "Star shape" and "Dusk gradient", click Set clip, click an empty spot of the pasteboard.
-- `laser-toolpath`: Machines tab, expand "Generic laser", Add page; Import `demo-landscape.svg` (selected, press the operation Cut), in Layers select Wave 1 and Wave 2 and press Score, select Star and press Engrave; open the Operations tab, press Toolpath view, Ctrl+wheel to zoom out, wheel to pan, Hide panel.
+- `laser-toolpath`: Machines tab, expand "Generic laser", Add page; Import `demo-landscape.svg` (selected, press the operation Cut), in Layers select Wave 1 and Wave 2 and press Score, select Star and press Engrave; open the Operations tab, press Toolpath view, Ctrl+wheel to zoom out, wheel to pan, Hide panel (this closes the panel; it is only done last, for the shot).
 
 Convert with Pillow: `Image.open(png).convert("RGB").save(out, "WEBP", quality=75, method=6)`.
 
@@ -82,4 +82,8 @@ The site is plain files: copy the repository root (without `.git` and `tools/`) 
 
 ## Licence
 
-Licence to be decided. Until then no licence is granted for the contents of this repository. The product itself is AGPL-3.0-or-later (product ADR 0006, `docs/adr/0006-license.md`); the Markdown files under `docs/` are a copy of the product repository's documents.
+AGPL-3.0-or-later, same as the product (product ADR 0006); see `LICENSE`. The Markdown files under `docs/` are a copy of the product repository's documents.
+
+## Hosting
+
+GitHub Pages from `main` (root), custom domain `curvyo.org` (`CNAME`). DNS: `A` records for the apex to 185.199.108.153, .109.153, .110.153, .111.153 and a `CNAME` for `www` to `curvyo.github.io`; then enable Pages and "Enforce HTTPS" in the repository settings.
