@@ -132,7 +132,7 @@ section { padding: clamp(2.5rem, 7vw, 5rem) 0; }
 .cat-index li { flex: 0 0 auto; }
 .cat-index a { display: inline-block; padding: .3em .8em; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); text-decoration: none; font-size: .92rem; white-space: nowrap; }
 .cat-index a:hover { border-color: var(--accent); color: var(--accent-text); }
-.fsec { padding: clamp(2rem, 5vw, 3.25rem) 0; scroll-margin-top: 3.5rem; }
+.fsec { padding: clamp(2rem, 5vw, 3.25rem) 0; scroll-margin-top: 7rem; }
 .fsec h2 { margin-bottom: .25em; }
 .promise { color: var(--muted); font-size: 1.08rem; max-width: 46rem; margin-bottom: 0; }
 .fcards { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); margin-top: 1.5rem; }
@@ -153,3 +153,8 @@ section { padding: clamp(2.5rem, 7vw, 5rem) 0; }
 @media (min-width: 52rem) {
   .cat-index ul { flex-wrap: wrap; overflow-x: visible; }
 }
+
+/* Sticky site header on every page; sub-navigation and anchors sit below it. */
+html { scroll-padding-top: 4.5rem; }
+.site-header { position: sticky; top: 0; z-index: 20; background: var(--bg); }
+.cat-index { top: 3.7rem; }

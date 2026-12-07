@@ -9,11 +9,11 @@
 @media (min-width: 62rem) {
   .docs-layout { grid-template-columns: 17rem minmax(0, 1fr); grid-template-areas: "nav toc" "nav main"; align-items: start; }
   .docs-layout.no-nav { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; }
-  .docs-nav { display: block; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; padding-right: .5rem; font-size: .92rem; }
+  .docs-nav { display: block; position: sticky; top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; padding-right: .5rem; font-size: .92rem; }
 }
 @media (min-width: 82rem) {
   .docs-layout.has-toc { grid-template-columns: 17rem minmax(0, 1fr) 15rem; grid-template-areas: "nav main toc"; }
-  .page-toc { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; font-size: .88rem; }
+  .page-toc { position: sticky; top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; font-size: .88rem; }
   .docs-layout.has-toc > .doc { max-width: 50rem; }
 }
 
@@ -42,7 +42,7 @@
 .doc h2 { margin-top: 2.2rem; padding-top: .4rem; border-top: 1px solid var(--line); }
 .doc h3 { margin-top: 1.7rem; }
 .doc h4, .doc h5, .doc h6 { margin: 1.4rem 0 .4rem; font-size: 1rem; }
-.doc h1, .doc h2, .doc h3, .doc h4, .doc h5, .doc h6 { scroll-margin-top: 1rem; }
+.doc h1, .doc h2, .doc h3, .doc h4, .doc h5, .doc h6 { scroll-margin-top: 4.5rem; }
 .anchor { margin-left: .4em; font-weight: 400; text-decoration: none; color: var(--muted); opacity: 0; }
 .doc :is(h1,h2,h3,h4,h5,h6):hover .anchor, .anchor:focus-visible { opacity: 1; }
 @media (hover: none) { .anchor { opacity: .55; } }

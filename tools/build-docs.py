@@ -435,6 +435,7 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
     <a class="brand" href="{r}index.html">Curvyo</a>
     <nav aria-label="Main">
       <a href="{r}index.html">Home</a>
+      <a href="{r}index.html#why">Why Curvyo</a>
       <a href="{r}features.html">Features</a>
       <a href="{r}docs/index.html" aria-current="page">Documentation</a>
     </nav>
