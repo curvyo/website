@@ -86,4 +86,4 @@ AGPL-3.0-or-later, same as the product (product ADR 0006); see `LICENSE`. The Ma
 
 ## Hosting
 
-GitHub Pages from `main` (root), custom domain `curvyo.org` (`CNAME`). DNS: `A` records for the apex to 185.199.108.153, .109.153, .110.153, .111.153 and a `CNAME` for `www` to `curvyo.github.io`; then enable Pages and "Enforce HTTPS" in the repository settings.
+GitHub Actions deploys to GitHub Pages on every push to `main` (`.github/workflows/pages.yml`: `tools/check.sh`, then `tools/build.sh` into `_site/`); custom domain `curvyo.org` (`CNAME`). DNS: `A` records for the apex to 185.199.108.153, .109.153, .110.153, .111.153 and a `CNAME` for `www` to `curvyo.github.io`; then enable Pages and "Enforce HTTPS" in the repository settings.
