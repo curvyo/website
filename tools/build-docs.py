@@ -426,6 +426,7 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="{r}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{r}style.css">
+<script src="{r}assets/theme.js"></script>
 <link rel="stylesheet" href="{r}docs/docs.css">
 </head>
 <body>
@@ -439,6 +440,7 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
       <a href="{r}features.html">Features</a>
       <a href="{r}docs/index.html" aria-current="page">Documentation</a>
     </nav>
+    <button class="theme-toggle" type="button" hidden aria-label="Switch colour theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="sun" cx="12" cy="12" r="4.2"/><path class="rays" d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/><path class="moon" d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z"/></svg></button>
   </div>
 </header>
 <div class="wrap {layout_cls}">
@@ -459,7 +461,7 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
       <a href="{r}docs/index.html">Documentation</a>
       <a href="https://github.com/curvyo/curvyo">Source code</a>
     </nav>
-    <p class="foot-note">Free software, AGPL-3.0-or-later. This site makes no third-party requests and loads no scripts or trackers.</p>
+    <p class="foot-note">Free software, AGPL-3.0-or-later. This site makes no third-party requests and uses no trackers; its only script is the light/dark switch.</p>
   </div>
 </footer>
 </body>

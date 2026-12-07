@@ -56,6 +56,37 @@
   }
 }
 
+:root[data-theme="dark"] {
+  --bg: #0f1012;
+  --surface: #17181b;
+  --sunk: #131416;
+  --text: #ededea;
+  --muted: #a5a5a0;
+  --line: #26272b;
+  --line-strong: #3a3b40;
+  --accent: #6f9bff;
+  --accent-text: #93b4ff;
+  --accent-soft: #1a2440;
+  --on-accent: #0b0d12;
+  --ink: #1a1b1f;
+  --ink-text: #f1f1ee;
+  --ink-muted: #b0b0ab;
+  --ink-line: #303137;
+  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 24px 60px -20px rgb(0 0 0 / .7);
+}
+
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+
+.bar .site-nav { margin-left: auto; }
+.theme-toggle { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-left: .5rem; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--text); cursor: pointer; }
+.theme-toggle[hidden] { display: none; }
+.theme-toggle:hover { background: var(--sunk); }
+.theme-toggle svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle .moon { display: none; }
+.theme-toggle[aria-pressed="true"] .sun, .theme-toggle[aria-pressed="true"] .rays { display: none; }
+.theme-toggle[aria-pressed="true"] .moon { display: block; }
+
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 1rem); }
