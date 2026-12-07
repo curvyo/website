@@ -435,7 +435,7 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
     <a class="brand" href="{r}index.html"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 22C5 8 27 8 27 22" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="5" cy="22" r="3" fill="currentColor"/><circle cx="27" cy="22" r="3" fill="currentColor"/></svg>Curvyo</a>
     <nav class="site-nav" aria-label="Main">
       <a href="{r}index.html">Home</a>
-      <a href="{r}index.html#why">Why Curvyo</a>
+      <a href="{r}why.html">Why Curvyo</a>
       <a href="{r}features.html">Features</a>
       <a href="{r}docs/index.html" aria-current="page">Documentation</a>
     </nav>
@@ -454,6 +454,7 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
     </div>
     <nav class="foot-nav" aria-label="Footer">
       <a href="{r}index.html">Home</a>
+      <a href="{r}why.html">Why Curvyo</a>
       <a href="{r}features.html">Features</a>
       <a href="{r}docs/index.html">Documentation</a>
       <a href="https://github.com/curvyo/curvyo">Source code</a>

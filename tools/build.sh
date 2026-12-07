@@ -8,6 +8,6 @@ out="$here/_site"
 rm -rf "$out"
 mkdir -p "$out"
 cd "$here"
-cp -r index.html features.html style.css favicon.svg CNAME assets "$out"/
+cp -r index.html why.html features.html style.css favicon.svg CNAME assets "$out"/
 python3 -I tools/build-docs.py "$out"
 touch "$out/.nojekyll"
