@@ -2,7 +2,7 @@
 
 Static product website for [Curvyo](https://github.com/curvyo/curvyo): one vector app to draw, prepare and produce work on laser cutters, cutting plotters, embroidery machines and CNC mills.
 
-Plain HTML and CSS; the docs pages are generated from Markdown by one stdlib Python script (`tools/build.sh`). No framework, no scripts, no external fonts, CDNs or trackers.
+Plain HTML and CSS; the docs pages are generated from Markdown by one stdlib Python script (`tools/build.sh`). No framework, one tiny script (the light/dark switch), no external fonts, CDNs or trackers.
 
 ## Preview
 
