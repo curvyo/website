@@ -23,8 +23,8 @@ grep -rIl -e '/home/' -e '/tmp/claude' "$tmp/docs" 2>/dev/null >> "$withheld" ||
 grep -rIlE '(ghp_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9_]{20}|AKIA[0-9A-Z]{16}|BEGIN (RSA|OPENSSH|PRIVATE) KEY)' "$tmp/docs" 2>/dev/null >> "$withheld" || true
 sort -u "$withheld" | while read -r f; do rm -f "$f"; done
 
-# Replace the snapshot, keep the generated docs/index.html until it is rebuilt.
-find "$here/docs" -mindepth 1 -maxdepth 1 ! -name index.html -exec rm -rf {} +
+# Replace the snapshot (Markdown source; tools/build-docs.py turns it into the published HTML).
+find "$here/docs" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
 cp -R "$tmp/docs/." "$here/docs/"
 cp "$tmp/README.md" "$here/docs/product-readme.md"
 
@@ -39,5 +39,5 @@ cp "$tmp/README.md" "$here/docs/product-readme.md"
   sed "s|^$tmp/||" "$withheld" | sort -u | sed 's/^/  /'
 } > "$here/docs/SOURCE.txt"
 
-python3 "$here/tools/build-docs-index.py"
+python3 -I "$here/tools/build-docs.py" "$tmp/site"   # fails on links that point nowhere in the new snapshot
 echo "docs snapshot at $sha; see docs/SOURCE.txt"

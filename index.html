@@ -16,6 +16,7 @@
     <a class="brand" href="index.html">Curvyo</a>
     <nav aria-label="Main">
       <a href="index.html" aria-current="page">Home</a>
+      <a href="#why">Why Curvyo</a>
       <a href="features.html">Features</a>
       <a href="docs/index.html">Documentation</a>
     </nav>
@@ -155,11 +156,34 @@
     </div>
   </section>
 
-  <section class="alt" aria-labelledby="road-title">
+  <section class="alt" id="why" aria-labelledby="why-title">
+    <div class="wrap narrow">
+      <p class="eyebrow">From the maker</p>
+      <h2 id="why-title">Why Curvyo</h2>
+      <p class="lead">I make things on a laser, a cutting plotter and an embroidery machine. That meant one program to draw and another for each machine, and the settings that worked for a material were hard to find again. Every hop between programs lost something: text turned into outlines, settings ended up in the wrong file.</p>
+      <div class="why-grid">
+        <article class="card">
+          <h3>LightBurn</h3>
+          <p>I used LightBurn for my laser, and much of Curvyo's job handling learned from it. But it is a laser program only, an object's colour is its machine instruction, and on Linux, where I work, it stopped being an option for me with its recent versions.</p>
+        </article>
+        <article class="card">
+          <h3>Ink/Stitch</h3>
+          <p>A great embroidery tool, and its stitch fonts are available in Curvyo's libraries. As an Inkscape extension, though, it lives within what Inkscape lets extensions do: as far as I know, an extension cannot add its own panels or tools to Inkscape's interface.</p>
+        </article>
+        <article class="card">
+          <h3>PewPew Studio</h3>
+          <p>Ultimartinum's PewPew Studio is also very good, and I have spent a lot of time with it.</p>
+        </article>
+      </div>
+      <p class="why-close">Each of these tools is good at its own job. What I could not find is one really good all-round tool for the whole way: draw, trace, prepare, and run the job on different machines, with fonts, materials and machine settings in one place, on any system and in the browser. So I am building it, as free software.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="road-title">
     <div class="wrap narrow">
       <h2 id="road-title">Where it stands</h2>
-      <p>Curvyo is in active development and not yet released as a finished product. File output for every machine family is built and tested against golden files; the laser and GRBL path has also run a real job.</p>
-      <p class="roadmap">Planned, not shipped: machine connection over the network, and QR studio extras.</p>
+      <p>Curvyo is in active development and not yet released as a finished product. File output for every machine family is built and tested against golden files; the laser and GRBL path has also run real jobs.</p>
+      <p class="roadmap">In progress: drawing tablet support, machines over the network, smoother laser engraving. Planned: a camera over the bed, nesting, a rotary attachment, smarter CNC pockets and LightBurn project import. <a href="features.html">Every feature with its state is on the features page.</a></p>
     </div>
   </section>
 </main>

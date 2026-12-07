@@ -1,9 +1,11 @@
 #!/bin/sh
-# Checks every HTML file: lang, title, meta description, viewport, and that local links and anchors resolve.
+# Builds the site into _site/, then checks every generated HTML file (pages and docs): lang, title, meta
+# description, viewport, unique ids, and that local links and anchors resolve.
 # Needs only sh and python3. Usage: tools/check.sh   (run from anywhere)
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
-exec python3 -I - "$here" <<'PY'
+"$here/tools/build.sh"
+exec python3 -I - "$here/_site" <<'PY'
 import os, re, sys
 from html.parser import HTMLParser
 from urllib.parse import urlparse, unquote
@@ -16,13 +18,16 @@ class P(HTMLParser):
     def __init__(self):
         super().__init__()
         self.ids, self.refs, self.meta = set(), [], {}
+        self.dups = []
         self.lang = None
         self.title = ""
         self._t = False
         self.viewport = self.desc = False
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if "id" in a: self.ids.add(a["id"])
+        if "id" in a:
+            if a["id"] in self.ids: self.dups.append(a["id"])
+            self.ids.add(a["id"])
         if tag == "html": self.lang = a.get("lang")
         if tag == "title": self._t = True
         if tag == "meta":
@@ -52,6 +57,7 @@ for path, p in sorted(pages.items()):
     if not p.lang: errors.append(f"{rel}: missing lang on <html>")
     if not p.title.strip(): errors.append(f"{rel}: missing or empty <title>")
     if not p.desc: errors.append(f"{rel}: missing meta description")
+    for d in p.dups: errors.append(f"{rel}: duplicate id {d}")
     if not p.viewport: errors.append(f"{rel}: missing meta viewport")
     for tag, ref in p.refs:
         if tag == "img-no-alt":

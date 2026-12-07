@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Features - Curvyo</title>
-<meta name="description" content="What Curvyo does: draw vectors, prepare jobs and produce files for laser cutters, cutting plotters, embroidery machines and CNC mills.">
+<meta name="description" content="What Curvyo does today and what is in progress or planned: drawing, fonts, tracing, libraries and generators, manufacturing pages, four machine families, the machine connector and encrypted sync.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -16,106 +16,203 @@
     <a class="brand" href="index.html">Curvyo</a>
     <nav aria-label="Main">
       <a href="index.html">Home</a>
+      <a href="index.html#why">Why Curvyo</a>
       <a href="features.html" aria-current="page">Features</a>
       <a href="docs/index.html">Documentation</a>
     </nav>
   </div>
 </header>
 <main id="main">
-  <section class="hero" aria-labelledby="page-title">
+  <section class="hero fhero" aria-labelledby="page-title">
     <div class="wrap narrow">
       <p class="eyebrow">Features</p>
       <h1 id="page-title">Everything between the idea and the machine.</h1>
-      <p class="lead">This page lists what Curvyo does today, in the order you work: draw, prepare, produce. What is only planned is on the home page in one line.</p>
-      <ul class="toc" aria-label="Areas"><li><a href="#draw">Draw</a></li><li><a href="#prepare">Prepare</a></li><li><a href="#produce">Produce</a></li><li><a href="#trust">Trust</a></li></ul>
-    </div>
-  </section>
-  <section class="feature-block" id="draw" aria-labelledby="draw-title">
-    <div class="wrap narrow">
-      <h2 id="draw-title">Draw</h2>
-      <p class="lead">A vector editor with the precision tools a maker needs, in millimetres.</p>
-      <figure class="shot">
-        <img src="assets/screens/draw-nodes-light.webp" width="2880" height="1800" alt="The node tool on a selected hill shape: its nodes, one with its two Bézier handles, and the Layers panel listing the objects of the drawing." loading="lazy" decoding="async">
-        <figcaption>Node editing: a selected path with one node and its handles, and the Objects list on the right.</figcaption>
-      </figure>
-      <figure class="shot">
-        <img src="assets/screens/clip-gradient-light.webp" width="2880" height="1800" alt="A purple-to-orange gradient clipped by a six-pointed star; the Layers panel shows one clip group." loading="lazy" decoding="async">
-        <figcaption>Clipping: a gradient set as the content of a star-shaped clip.</figcaption>
-      </figure>
-      <ul class="feature-list">
-      <li data-spec="0002">Bézier pen and node editing: add, move and delete nodes, drag handles, Corner, Symmetric and Asymmetric node types, join and split paths, bend a segment by dragging it.</li>
-      <li data-spec="0110">Pen modes Bézier, Spiro, B-spline, Lines and Freehand, with editable control points and variable stroke width.</li>
-      <li data-spec="0003">Rectangle (a separate radius per corner), ellipse with arcs, polygon and star, all with live parameter handles; Object to path turns any of them into an editable path.</li>
-      <li data-spec="0016">Boolean operations: union, difference, intersection, exclusion and reverse difference, with a stacking-order rule so the same drawing always gives the same result.</li>
-      <li data-spec="0067">Clipping: put any closed shape or live text over pictures, gradients and vectors and set it as a clip. Strokes follow the clipped result, laser jobs get the clipped geometry, and SVG export and import keep clip paths for pictures.</li>
-      <li data-spec="0038">Offset paths outward or inward by a typed distance with round, miter or bevel corners; fracture, flatten and cut at crossings.</li>
-      <li data-spec="0062">Text with a font library: tags, favourites, a font preview and glyph table, font licence information, and fonts embedded in the project file.</li>
-      <li data-spec="0076">Single-line (stroke) fonts as live text, text on a path, and weld or bridge lettering so cut letters hold together.</li>
-      <li data-spec="0124">Linear and radial gradient fills, pattern and tiling arrays with a seeded randomiser.</li>
-      <li data-spec="0019">Select, move, scale, rotate and skew single or multiple objects with typed values; align and distribute; snapping; a grid per page; rulers; measure and dimension tools.</li>
-      <li data-spec="0050">Groups, layers, linked clones with overrides, several pages in one project.</li>
-      <li data-spec="0020">Undo and redo with a history of steps, authors and branches.</li>
+      <p class="lead">Draw, trace, prepare and produce in one app, for laser cutters, cutting plotters, embroidery machines and CNC mills. Every feature below carries its real state.</p>
+      <ul class="legend" aria-label="What the labels mean">
+        <li><span class="badge available">Available</span> built, tested and merged</li>
+        <li><span class="badge progress">In progress</span> partly built or waiting for its final check</li>
+        <li><span class="badge planned">Planned</span> specified, not built yet</li>
       </ul>
     </div>
   </section>
-  <section class="feature-block" id="prepare" aria-labelledby="prepare-title">
-    <div class="wrap narrow">
-      <h2 id="prepare-title">Prepare</h2>
-      <p class="lead">Turn a drawing into a job, without touching the drawing.</p>
-      <ul class="feature-list">
-      <li data-spec="0024">SVG import and export, so work from Inkscape and other tools comes in and goes out.</li>
-      <li data-spec="0058">Import PNG, JPEG and WebP images, from a file, the clipboard or by drag and drop.</li>
-      <li data-spec="0025">Trace a bitmap to smooth, light vector paths, with presets, colour tracing, text recognition and masks. Find centre lines of line art.</li>
-      <li data-spec="0141">Generators: boxes with finger joints, rounded boxes whose walls bend with living-hinge slits, hinged boxes, boxes from any closed path, gears, and QR codes with styles and typed content. Results are live objects you can change later by changing the numbers.</li>
-      <li data-spec="0026">Reusable machine profiles with work area, origin, limits and output format.</li>
-      <li data-spec="0101">Operations: say per object what is cut, scored, engraved or cut out, in one ordered list; every operation always has its numbers; objects inside the work area are checked before export.</li>
-      <li data-spec="0102">Fixtures: grids, pins, clamps and slide-in boards as objects of the machine page.</li>
-      <li data-spec="0028">Material tests: a power and speed grid, picks for best, second best, fastest and deepest cell, saved as named materials per machine.</li>
-      <li data-spec="0121">Print and cut, first slice: registration marks you place yourself so a cut can follow a printed sheet.</li>
-      <li data-spec="0139">Laser cut path options such as tabs, start point, direction and lead-in.</li>
+
+  <nav class="cat-index" aria-label="Feature areas">
+    <div class="wrap">
+      <ul>
+        <li><a href="#draw">Draw &amp; edit</a></li>
+        <li><a href="#fonts">Text &amp; fonts</a></li>
+        <li><a href="#trace">Tracing</a></li>
+        <li><a href="#libraries">Libraries &amp; generators</a></li>
+        <li><a href="#prepare">Prepare &amp; manufacture</a></li>
+        <li><a href="#machines">Machines &amp; control</a></li>
+        <li><a href="#sync">Sync &amp; workflow</a></li>
+        <li><a href="#trust">Trust &amp; formats</a></li>
       </ul>
     </div>
+  </nav>
+
+  <section class="fsec" id="draw" aria-labelledby="draw-title">
+    <div class="wrap">
+      <h2 id="draw-title">Draw &amp; edit</h2>
+      <p class="promise">A precise vector editor in millimetres, with the tools a maker reaches for.</p>
+      <div class="shot-row">
+        <figure class="shot">
+          <img src="assets/screens/draw-nodes-light.webp" width="2880" height="1800" alt="The node tool on a selected hill shape: its nodes, one with its two Bézier handles, and the Layers panel listing the objects of the drawing." loading="lazy" decoding="async">
+          <figcaption>Node editing: a path with one node and its handles.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/screens/clip-gradient-light.webp" width="2880" height="1800" alt="A purple-to-orange gradient clipped by a six-pointed star; the Layers panel shows one clip group." loading="lazy" decoding="async">
+          <figcaption>Clipping: a gradient inside a star-shaped clip.</figcaption>
+        </figure>
+      </div>
+      <div class="fcards">
+        <article class="fcard" data-spec="0002 0110 0172"><h3>Pen and nodes</h3><span class="badge available">Available</span><p>Bézier, Spiro, B-spline, Lines and Freehand pens. Node types, join and split, bend a segment by dragging, simplify, reverse direction, round corners.</p></article>
+        <article class="fcard" data-spec="0003 0013 0021 0145"><h3>Live shapes</h3><span class="badge available">Available</span><p>Rectangle with a radius per corner, ellipse with arcs, polygon and star, all with parameter handles. Object to path when you need nodes.</p></article>
+        <article class="fcard" data-spec="0016 0038 0037 0036 0068"><h3>Combine and offset</h3><span class="badge available">Available</span><p>Union, difference, intersection, exclusion, weld, fracture, flatten and cut at crossings. Offset by a typed distance with round, miter or bevel corners.</p></article>
+        <article class="fcard" data-spec="0067"><h3>Clipping</h3><span class="badge available">Available</span><p>Any closed shape or live text clips pictures, gradients and vectors without destroying them. Laser jobs get the clipped geometry; SVG keeps clip paths.</p></article>
+        <article class="fcard" data-spec="0019 0061 0060 0090 0070"><h3>Transform, snap, measure</h3><span class="badge available">Available</span><p>Move, scale, rotate and skew with typed values; align and distribute; snapping; a grid per page; rulers; measure and dimension tools.</p></article>
+        <article class="fcard" data-spec="0175"><h3>Copy, paste, duplicate</h3><span class="badge available">Available</span><p>Ctrl+C, Ctrl+V and Ctrl+D for objects and for nodes, in place and selected.</p></article>
+        <article class="fcard" data-spec="0050 0023 0049 0057 0059"><h3>Layers, groups, clones, pages</h3><span class="badge available">Available</span><p>A layers and objects tree, nested groups, linked clones with their own placement or style, and several pages in one project.</p></article>
+        <article class="fcard" data-spec="0124 0071 0069"><h3>Gradients, patterns, arrays</h3><span class="badge available">Available</span><p>Linear and radial gradients, pattern fills as real geometry, and grid or circular arrays with a seeded randomiser.</p></article>
+        <article class="fcard" data-spec="0066 0099"><h3>Sketch pages</h3><span class="badge available">Available</span><p>A page type for exact technical drawings: constraints and a solver, driving dimensions, parameters in a table, and values you change per placed copy with handles on the canvas.</p></article>
+        <article class="fcard" data-spec="0066"><h3>Sketch: repeat and mirror</h3><span class="badge planned">Planned</span><p>Count parameters, Repeat and a Mirror axis for sketches.</p></article>
+        <article class="fcard" data-spec="0158 0032"><h3>Drawing tablet</h3><span class="badge progress">In progress</span><p>Pressure pencil, a pen window with its own view, stabiliser, brushes, shape recognition and handwriting to text (experimental). Built; not yet tried on a real tablet.</p></article>
+        <article class="fcard" data-spec="0033"><h3>Stroke brushes</h3><span class="badge planned">Planned</span><p>Brushes along a stroke (width profile, stamp, pattern), expanded to paths for jobs.</p></article>
+      </div>
+    </div>
   </section>
-  <section class="feature-block" id="produce" aria-labelledby="produce-title">
-    <div class="wrap narrow">
-      <h2 id="produce-title">Produce</h2>
-      <p class="lead">Four machine families, one workflow. The preview and the file come from the same moves.</p>
+
+  <section class="fsec alt" id="fonts" aria-labelledby="fonts-title">
+    <div class="wrap">
+      <h2 id="fonts-title">Text &amp; fonts</h2>
+      <p class="promise">Fonts live inside Curvyo, and you pick them by looking, not by name.</p>
+      <div class="fcards">
+        <article class="fcard" data-spec="0075 0083"><h3>Curvyo's own font folder</h3><span class="badge available">Available</span><p>Add fonts to Curvyo, also from a .zip, without installing them on your system. Remove them just as easily.</p></article>
+        <article class="fcard" data-spec="0077 0082"><h3>Font browser with preview</h3><span class="badge available">Available</span><p>Your own text set in every font as a grid of tiles beside the drawing, with a size slider and a glyph table. One click applies a font.</p></article>
+        <article class="fcard" data-spec="0075"><h3>Tags and favourites</h3><span class="badge available">Available</span><p>Star favourites, add your own tags. Sans, Serif and Script are filled in for you; Cuttable is measured.</p></article>
+        <article class="fcard" data-spec="0083"><h3>Font info and licence</h3><span class="badge available">Available</span><p>Licence, designer, version and embedding permission of each font, with the licence file that came with it.</p></article>
+        <article class="fcard" data-spec="0078 0079 0084 0080"><h3>Text settings</h3><span class="badge available">Available</span><p>Weights and italic, alignment, letter, word and line spacing, kerning, vertical writing, and text on a path.</p></article>
+        <article class="fcard" data-spec="0076 0068 0156"><h3>Lettering for cutting</h3><span class="badge available">Available</span><p>Single-line fonts as live text, weld, and bridges so cut letters and their counters hold together.</p></article>
+        <article class="fcard" data-spec="0107"><h3>Fonts travel with the file</h3><span class="badge available">Available</span><p>Every font a project uses is embedded, so it opens the same on another computer.</p></article>
+        <article class="fcard" data-spec="0086"><h3>OTF and TTF stick fonts</h3><span class="badge planned">Planned</span><p>Single-line fonts in OTF or TTF form, read as one centre line per stroke.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="fsec" id="trace" aria-labelledby="trace-title">
+    <div class="wrap">
+      <h2 id="trace-title">Tracing</h2>
+      <p class="promise">From a picture to clean, light paths: good automatic settings, full control when you want it.</p>
+      <div class="fcards">
+        <article class="fcard" data-spec="0025 0089"><h3>Automatic analysis</h3><span class="badge available">Available</span><p>Curvyo reads the picture (colours, background, noise, stroke widths) and proposes the method and settings. Presets per purpose, such as logo or line art.</p></article>
+        <article class="fcard" data-spec="0089"><h3>Multicolour</h3><span class="badge available">Available</span><p>Colour areas share one boundary, from an automatic palette plus colours you pick with the pipette.</p></article>
+        <article class="fcard" data-spec="0089"><h3>Colour selection</h3><span class="badge available">Available</span><p>Remove the background, pick colours, use transparency, and check the result in a mask view.</p></article>
+        <article class="fcard" data-spec="0094 0114"><h3>Masks and parts</h3><span class="badge available">Available</span><p>Draw a mask on the picture with rectangle or lasso, inside or outside. Trace parts with their own settings and join them.</p></article>
+        <article class="fcard" data-spec="0091 0088"><h3>Text and font matching</h3><span class="badge available">Available</span><p>Text in the picture is read offline and set as editable text in the nearest of your fonts.</p></article>
+        <article class="fcard" data-spec="0117"><h3>Centre lines</h3><span class="badge available">Available</span><p>Line art becomes paths along its centre, with a width profile, for engraving and stitching.</p></article>
+        <article class="fcard" data-spec="0088"><h3>Shape recognition</h3><span class="badge planned">Planned</span><p>Traced stars, circles and rounded rectangles rebuilt as live shapes you can edit by their numbers.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="fsec alt" id="libraries" aria-labelledby="libraries-title">
+    <div class="wrap">
+      <h2 id="libraries-title">Libraries &amp; generators</h2>
+      <p class="promise">Ready-made parts from local and online libraries, and live generators you change by their numbers.</p>
+      <div class="fcards">
+        <article class="fcard" data-spec="0152 0153"><h3>Library browser</h3><span class="badge available">Available</span><p>Big previews, filters and a local search that also knows related words ("trash" finds delete).</p></article>
+        <article class="fcard" data-spec="0138 0157"><h3>Online catalogues and Iconify</h3><span class="badge available">Available</span><p>Icons from Iconify, a Curvyo catalogue and any Git catalogue you add, private ones too. The licence is shown per item.</p></article>
+        <article class="fcard" data-spec="0137"><h3>Your own documents</h3><span class="badge available">Available</span><p>Bring a page, or parts of it, from any of your documents into the current one.</p></article>
+        <article class="fcard" data-spec="0160"><h3>Stitch fonts from Ink/Stitch</h3><span class="badge available">Available</span><p>The Ink/Stitch embroidery fonts as a catalogue, each also an outline font so it previews like any other font.</p></article>
+        <article class="fcard" data-spec="0141 0147 0149 0167 0155"><h3>Box generators</h3><span class="badge available">Available</span><p>Finger-jointed boxes, rounded boxes with living-hinge walls, hinged boxes, and boxes from any closed path.</p></article>
+        <article class="fcard" data-spec="0141"><h3>Gears</h3><span class="badge available">Available</span><p>Gears as live objects: change the tooth count and size later.</p></article>
+        <article class="fcard" data-spec="0144 0170"><h3>QR codes and barcodes</h3><span class="badge available">Available</span><p>Styled QR codes with typed content (Wi-Fi, vCard, location and more), scan checks and serial codes from a counter or CSV. Code 128, Code 39, EAN/UPC and Data Matrix.</p></article>
+        <article class="fcard" data-spec="0151"><h3>Generator presets</h3><span class="badge available">Available</span><p>Save your settings as presets, optionally synced to your devices.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="fsec" id="prepare" aria-labelledby="prepare-title">
+    <div class="wrap">
+      <h2 id="prepare-title">Prepare &amp; manufacture</h2>
+      <p class="promise">Each machine set-up is a page next to your drawing: all visible at once, no mode to switch, and the artwork stays untouched.</p>
       <figure class="shot">
         <img src="assets/screens/laser-toolpath-light.webp" width="2880" height="1800" alt="The Toolpath view of a laser page: red cut lines, a hatched engraved star, numbered runs, dashed travel moves and a play bar showing the total time." loading="lazy" decoding="async">
         <figcaption>Laser Toolpath view: run order, travel moves and total time, from the same moves the G-code file contains.</figcaption>
       </figure>
-      <ul class="feature-list">
-      <li data-spec="0029">Laser: a Toolpath view with run order, length and time, then a job file in GRBL G-code.</li>
-      <li data-spec="0123">Raster engraving of images and gradient-filled shapes with Threshold, Ordered, Floyd-Steinberg, Jarvis, Atkinson, Stucki and Grey modes, plus image optimisation to make a photo recognisable when engraved.</li>
-      <li data-spec="0159">Cutting plotter: a page that is your machine's cutting area, Cut and Draw operations, tools such as score and perforate, blade offset and overcut, weeding. Output for Cricut Design Space (SVG), HPGL, GPGL (Silhouette and Graphtec) and DXF (Brother ScanNCut).</li>
-      <li data-spec="0160">Embroidery: running, bean, zigzag, satin, tatami and further fills, underlays, fabrics, a stitch simulation, lettering from the font library, and reading embroidery files. Output DST, JEF, EXP, PES, VP3, XXX and U01.</li>
-      <li data-spec="0161">CNC: Profile (outside, inside, on the line), Pocket, Drill and V-carve, tabs, a tool library, tool changes, and 2.5D material simulation and a 3D view. G-code for GRBL, grblHAL, Mach3, Mach4 and LinuxCNC, with arcs.</li>
-      <li data-spec="0161">A virtual GRBL machine runs the CNC job before you own or touch a real mill and rejects what real GRBL rejects.</li>
-      <li data-spec="0064">The machine connector: a small program next to the machine that takes a job from the app over the local network and runs it on a GRBL machine over USB serial, with home, jog, frame, start, pause and stop (Send to machine).</li>
-      </ul>
+      <div class="fcards">
+        <article class="fcard" data-spec="0098 0063 0100 0106"><h3>Machine pages</h3><span class="badge available">Available</span><p>Laser, plotter, embroidery and CNC pages sit beside your drawing pages, each with its own machine, so one document holds several set-ups. Designs come in as live clones.</p></article>
+        <article class="fcard" data-spec="0101 0111 0150"><h3>Operations</h3><span class="badge available">Available</span><p>One ordered list per page: Cut, Score, Engrave, Engrave + Outline, Cut-out and Image, with Show, Output and Cuts last. Every operation always has its numbers.</p></article>
+        <article class="fcard" data-spec="0102 0103 0113 0154 0161"><h3>Fixtures</h3><span class="badge available">Available</span><p>Grids, holders with slots, clamps, stops, screws and pins, per machine or per job. Parts snap into slots; a jig can be engraved once. The same fixtures on CNC pages.</p></article>
+        <article class="fcard" data-spec="0028 0112 0146"><h3>Material tests</h3><span class="badge available">Available</span><p>A power and speed test grid with an id burned in, a photo of the run, and picks for best, second best, fastest and deepest, saved per material and laser.</p></article>
+        <article class="fcard" data-spec="0161"><h3>CNC feeds per material</h3><span class="badge available">Available</span><p>A tool library with feeds and speeds per material, synced to your devices.</p></article>
+        <article class="fcard" data-spec="0029"><h3>Preview and check</h3><span class="badge available">Available</span><p>A toolpath view with run order, length and time, and a check that names what blocks and what only warns before export.</p></article>
+        <article class="fcard" data-spec="0139 0166"><h3>Laser path options</h3><span class="badge available">Available</span><p>Tabs, start point, direction, lead-in, lead-out and overcut; burn the path, the stroke or both.</p></article>
+        <article class="fcard" data-spec="0123 0135 0143"><h3>Photo engraving</h3><span class="badge available">Available</span><p>Seven dither modes, an adjustment stack with before and after at the real dot size, and local AI tools such as background removal.</p></article>
+        <article class="fcard" data-spec="0121"><h3>Print and cut</h3><span class="badge available">Available</span><p>Registration marks you place yourself, so a cut follows a printed sheet. First slice, without camera.</p></article>
+        <article class="fcard" data-spec="0174"><h3>Smoother engraving</h3><span class="badge progress">In progress</span><p>An Optimise switch that joins engraving runs, a job analysis, and reading the controller's own settings.</p></article>
+        <article class="fcard" data-spec="0120 0122"><h3>Camera and nesting</h3><span class="badge planned">Planned</span><p>A camera image under the work area, and arranging parts on the material with little waste.</p></article>
+        <article class="fcard" data-spec="0119"><h3>Rotary attachment</h3><span class="badge planned">Planned</span><p>Jobs wrapped onto a cylinder, with a matching preview.</p></article>
+      </div>
     </div>
   </section>
-  <section class="feature-block" id="trust" aria-labelledby="trust-title">
-    <div class="wrap narrow">
-      <h2 id="trust-title">Trust</h2>
-      <p class="lead">Your work stays yours.</p>
-      <ul class="feature-list">
-      <li data-spec="R-SYS-002 0001">Local-first: a project is a single <code>.curvyo</code> file on your computer. Everything you own is readable and editable without a network connection.</li>
-      <li data-spec="0136">Autosave keeps a recovery copy and offers to restore it after a crash.</li>
-      <li data-spec="R-SYS-007">No telemetry: no usage or analytics data about you leaves your machine by default. Data leaves only for features you switch on yourself.</li>
-      <li data-spec="0096">Optional sync across your own computers, end to end encrypted, paired with a one-time code: no account and no password.</li>
-      <li data-spec="0095">Optional shared workspaces: a folder of documents shared with other makers, end to end encrypted.</li>
-      <li data-spec="0024">Open formats on the way in and out: SVG, plain G-code, HPGL, DXF and the embroidery formats listed above.</li>
-      <li data-spec="ADR-0006 0160">Free software, AGPL-3.0-or-later; third-party licences are shown in the app where required.</li>
-      <li data-spec="R-SYS-001 R-SYS-005 deploy-demo">Runs as a desktop app (Linux, Windows, macOS) and in a browser; the browser build has no device access, so machines need the desktop app or the connector.</li>
-      </ul>
+
+  <section class="fsec alt" id="machines" aria-labelledby="machines-title">
+    <div class="wrap">
+      <h2 id="machines-title">Machines &amp; control</h2>
+      <p class="promise">Four machine families with real output, and a small connector that runs the machine for you.</p>
+      <div class="fcards">
+        <article class="fcard" data-spec="0029 0026"><h3>Laser cutters</h3><span class="badge available">Available</span><p>Reusable machine profiles and GRBL G-code. The only family that has run real jobs so far.</p></article>
+        <article class="fcard" data-spec="0159"><h3>Cutting plotters</h3><span class="badge available">Available</span><p>Cut and Draw, score and perforate, blade offset, overcut and weeding. Design Space SVG, HPGL, GPGL and DXF.</p></article>
+        <article class="fcard" data-spec="0160"><h3>Embroidery</h3><span class="badge available">Available</span><p>Running, bean, zigzag, satin and fills ported from Ink/Stitch, underlays, fabrics, a stitch simulation. DST, JEF, EXP, PES, VP3, XXX and U01.</p></article>
+        <article class="fcard" data-spec="0161"><h3>CNC mills</h3><span class="badge available">Available</span><p>Profile, Pocket, Drill and V-carve, tabs, tool changes, 2.5D simulation and a 3D view. GRBL, grblHAL, Mach3, Mach4 and LinuxCNC, checked on a virtual GRBL.</p></article>
+        <article class="fcard" data-spec="0161"><h3>Smarter CNC pockets</h3><span class="badge planned">Planned</span><p>Pocket offset, adaptive and plunge clearing, and several tools in one pocket: rough, smooth the floor, round the edges with a ball nose.</p></article>
+        <article class="fcard" data-spec="0064 0127 0128 0125 0134"><h3>Machine connector</h3><span class="badge available">Available</span><p>A small program next to the machine, also headless as a Linux service (a Raspberry Pi or a workshop PC). Paired and encrypted; runs GRBL over USB serial.</p></article>
+        <article class="fcard" data-spec="0118 0132 0131"><h3>Machine control</h3><span class="badge available">Available</span><p>Home, jog, frame, origin and focus; send, start, pause and stop; a job queue and run from a line.</p></article>
+        <article class="fcard" data-spec="0169"><h3>Start the connector from the app</h3><span class="badge progress">In progress</span><p>The desktop app starts the connector and sets its options; the browser shows the command to copy.</p></article>
+        <article class="fcard" data-spec="0173"><h3>Network machines</h3><span class="badge progress">In progress</span><p>GRBL over Wi-Fi or Ethernet, and connectors found on the local network.</p></article>
+        <article class="fcard" data-spec="0177"><h3>Several machines per connector</h3><span class="badge planned">Planned</span><p>One connector, one pairing, several machines running jobs at once.</p></article>
+        <article class="fcard" data-spec="0064"><h3>Machines from the browser</h3><span class="badge planned">Planned</span><p>The browser build reaching a connector, so a machine can be run from any browser.</p></article>
+      </div>
     </div>
   </section>
-  <section class="alt" aria-labelledby="notes-title">
+
+  <section class="fsec" id="sync" aria-labelledby="sync-title">
+    <div class="wrap">
+      <h2 id="sync-title">Sync &amp; workflow</h2>
+      <p class="promise">Your work on all your devices and with other makers, end to end encrypted, and a history that forgets nothing until you say so.</p>
+      <div class="fcards">
+        <article class="fcard" data-spec="0096"><h3>Sync your devices</h3><span class="badge available">Available</span><p>Pair a computer or a browser once with a code. No account, no password.</p></article>
+        <article class="fcard" data-spec="0116 0151 0161"><h3>Libraries everywhere</h3><span class="badge available">Available</span><p>Your fonts, machine profiles, materials, tools and generator presets follow you, each item switchable.</p></article>
+        <article class="fcard" data-spec="0095 0105 0097"><h3>Shared workspaces</h3><span class="badge available">Available</span><p>A folder of documents shared with other makers, with roles and a clean way to leave.</p></article>
+        <article class="fcard" data-spec="0092"><h3>Live co-editing</h3><span class="badge available">Available</span><p>Edit together in a shared workspace: live edits, presence, offline merge, your own undo.</p></article>
+        <article class="fcard" data-spec="ADR-0004 ADR-0008 0092"><h3>Encrypted, self-hostable</h3><span class="badge available">Available</span><p>The open-source relay stores only sealed bytes and never sees a document. Run your own if you like.</p></article>
+        <article class="fcard" data-spec="0020 0041 0042"><h3>History with branches</h3><span class="badge available">Available</span><p>Undo per document or per object, branches instead of lost steps, preview and restore any earlier state, a copy of any state, even of deleted objects. Wipe it when you want it gone.</p></article>
+        <article class="fcard" data-spec="0136"><h3>Autosave</h3><span class="badge available">Available</span><p>A recovery copy after every step, offered back after a crash.</p></article>
+        <article class="fcard" data-spec="R-SYS-001 R-SYS-005 deploy-demo"><h3>Desktop and browser</h3><span class="badge available">Available</span><p>Linux, Windows and macOS, and the same app in a browser for drawing, preparing and export. Driving a machine needs the desktop app for now.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="fsec alt" id="trust" aria-labelledby="trust-title">
+    <div class="wrap">
+      <h2 id="trust-title">Trust &amp; formats</h2>
+      <p class="promise">Your work stays yours, in files other tools can read.</p>
+      <div class="fcards">
+        <article class="fcard" data-spec="R-SYS-002 0001"><h3>Local-first</h3><span class="badge available">Available</span><p>A project is one <code>.curvyo</code> file on your computer, fully usable without a network.</p></article>
+        <article class="fcard" data-spec="R-SYS-007"><h3>No telemetry</h3><span class="badge available">Available</span><p>No usage data about you leaves your machine. Data leaves only for features you switch on.</p></article>
+        <article class="fcard" data-spec="0024 0058 0087"><h3>Open formats</h3><span class="badge available">Available</span><p>SVG in and out, PNG, JPEG and WebP in, plain G-code, HPGL, GPGL, DXF and seven embroidery formats out; embroidery files read back.</p></article>
+        <article class="fcard" data-spec="0179"><h3>LightBurn project import</h3><span class="badge planned">Planned</span><p>Open .lbrn2 files: shapes and text first, then layers as operations, then bitmaps.</p></article>
+        <article class="fcard" data-spec="ADR-0006 0160"><h3>Free software</h3><span class="badge available">Available</span><p>AGPL-3.0-or-later; third-party licences are shown in the app where required.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="notes-title">
     <div class="wrap narrow">
       <h2 id="notes-title">Honest notes</h2>
-      <p class="note">Curvyo is under active development. Output for plotters, embroidery and CNC is verified with golden files and simulators; only the laser path has run real jobs so far. Names of other products appear only to say which file or machine format Curvyo writes.</p>
-      <div class="actions"><a class="btn" href="docs/index.html">Read the documentation</a><a class="btn secondary" href="index.html">Back to home</a></div>
+      <p class="note">Curvyo is under active development and not yet released. Output for plotters, embroidery and CNC is verified with golden files and simulators; only the laser path has run real jobs so far. Names of other products appear only to say which file or machine format Curvyo reads or writes.</p>
+      <div class="actions"><a class="btn" href="docs/index.html">Read the documentation</a><a class="btn secondary" href="index.html#why">Why Curvyo</a></div>
     </div>
   </section>
 </main>

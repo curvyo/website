@@ -2,12 +2,12 @@
 
 Static product website for [Curvyo](https://github.com/curvyo/curvyo): one vector app to draw, prepare and produce work on laser cutters, cutting plotters, embroidery machines and CNC mills.
 
-Plain HTML and one CSS file. No build step, no framework, no scripts, no external fonts, CDNs or trackers.
+Plain HTML and CSS; the docs pages are generated from Markdown by one stdlib Python script (`tools/build.sh`). No framework, no scripts, no external fonts, CDNs or trackers.
 
 ## Preview
 
 ```sh
-python3 -m http.server 8000
+tools/build.sh && python3 -m http.server 8000 -d _site
 # open http://localhost:8000/
 ```
 
@@ -18,12 +18,13 @@ index.html            home: promise, machine families, simple by design, feature
 features.html         detail per area (Draw, Prepare, Produce, Trust); each item carries data-spec with its source spec
 style.css             the only stylesheet (system fonts, light and dark by prefers-color-scheme)
 favicon.svg
-docs/                 snapshot of the product repository's docs/ (Markdown, not converted)
-docs/index.html       generated entry page that links the documents by group
+docs/                 snapshot of the product repository's docs/ (Markdown source; only the generated HTML is published)
 docs/SOURCE.txt       the product commit the snapshot comes from, and what was left out
 tools/sync-docs.sh    re-copies docs/ from a product checkout
-tools/build-docs-index.py  rebuilds docs/index.html (called by sync-docs.sh)
-tools/check.sh        checks lang, title, description, viewport, links, anchors, image alt text and size attributes
+tools/build.sh        builds _site/: copies the pages and assets, generates the docs
+tools/build-docs.py   renders docs/**/*.md to _site/docs/**/*.html (stdlib only): docs index, navigation, table of contents, heading anchors
+tools/docs.css        styles of the generated docs pages (published as docs/docs.css)
+tools/check.sh        builds, then checks every generated page: lang, title, description, viewport, ids, links, anchors, image alt text and size attributes
 assets/screens/       editor screenshots (WebP) and, in source/, the demo documents
 ```
 
@@ -66,7 +67,7 @@ tools/sync-docs.sh /path/to/curvyo            # from origin/main of that checkou
 tools/sync-docs.sh /path/to/curvyo some-ref   # or from another ref
 ```
 
-The script only reads the product checkout (`git archive`). It leaves out `docs/design-drafts` (raw design work files), withholds any file with an absolute home-directory path or a secret-like string, copies the product `README.md` as `docs/product-readme.md`, writes `docs/SOURCE.txt` with the source commit, and rebuilds `docs/index.html`. Review `git diff --stat` and commit the result.
+The script only reads the product checkout (`git archive`). It leaves out `docs/design-drafts` (raw design work files), withholds any file with an absolute home-directory path or a secret-like string, copies the product `README.md` as `docs/product-readme.md`, writes `docs/SOURCE.txt` with the source commit, and rebuilds the generated docs index. Review `git diff --stat` and commit the result.
 
 ## Check
 
@@ -74,7 +75,15 @@ The script only reads the product checkout (`git archive`). It leaves out `docs/
 tools/check.sh
 ```
 
-Needs only `sh` and `python3`. Run it before every commit.
+Needs only `sh` and `python3`. It runs `tools/build.sh` first and checks the generated `_site/` (the docs build itself fails on a Markdown link that points nowhere in the snapshot; links to product files outside `docs/` become GitHub links). Run it before every commit.
+
+## Build
+
+```sh
+tools/build.sh   # -> _site/ ; then: python3 -m http.server 8000 -d _site
+```
+
+Docs rendering: tables and code scroll inside their box; relative `.md` links become `.html`; files that `sync-docs.sh` withheld (listed in `docs/SOURCE.txt`) link to the product repository.
 
 ## Deploy
 
@@ -82,7 +91,7 @@ The site is plain files: copy the repository root (without `.git` and `tools/`) 
 
 ## Licence
 
-AGPL-3.0-or-later, same as the product (product ADR 0006); see `LICENSE`. The Markdown files under `docs/` are a copy of the product repository's documents.
+AGPL-3.0-or-later, same as the product (product ADR 0006); see `LICENSE`. The Markdown files under `docs/` (and the pages generated from them) are a copy of the product repository's documents.
 
 ## Hosting
 

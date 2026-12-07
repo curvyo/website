@@ -1,11 +1,13 @@
 #!/bin/sh
 # Builds the deployable site into _site/ (only publishable files). Usage: tools/build.sh
-# Today it copies; a generator can replace this step without touching the workflow.
+# The pages index.html and features.html are copied; the documentation is generated from the Markdown
+# snapshot in docs/ by tools/build-docs.py (the Markdown files themselves are not published).
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 out="$here/_site"
 rm -rf "$out"
 mkdir -p "$out"
 cd "$here"
-cp -r index.html features.html style.css favicon.svg CNAME assets docs "$out"/
+cp -r index.html features.html style.css favicon.svg CNAME assets "$out"/
+python3 -I tools/build-docs.py "$out"
 touch "$out/.nojekyll"
