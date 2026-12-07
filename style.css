@@ -357,3 +357,10 @@ section { padding: clamp(4rem, 9vw, 7.5rem) 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* Small screens: brand and switch share the first row, the nav takes the second one. */
+@media (max-width: 47.99rem) {
+  .bar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; }
+  .bar .site-nav { grid-column: 1 / -1; grid-row: 2; margin: 0 0 0 -.6rem; flex-wrap: nowrap; overflow-x: auto; }
+  .bar .theme-toggle { grid-column: 2; grid-row: 1; margin: 0; }
+}
