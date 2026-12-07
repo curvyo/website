@@ -45,6 +45,9 @@ Demo documents (made for this site, no private data) are in `assets/screens/sour
 
 - `demo-landscape.svg`: card, sun, two hill paths, two wave lines, a star, two dots, named objects.
 - `demo-clip.svg`: a gradient rectangle and a six-pointed star polygon.
+- `demo-badge.svg`: a round badge outline, a leaf, a vein line, a wave line and a small star (embroidery shot).
+- `demo-parts.svg`: a rounded plate with four holes and a slot, plus a ten-pointed star shape (CNC shot).
+- `demo-logo.png`: 700x700 px multicolour raster logo drawn with Pillow, flat colours (trace shot).
 
 How they were made (product checkout `curvyo/`, branch of your choice, nothing in it is changed):
 
@@ -58,6 +61,13 @@ Open `http://127.0.0.1:5391/` in Chromium (headless works: `--use-gl=angle --use
 - `draw-nodes`: open `demo-landscape.svg`, Layers tab, Node tool (N), click the far hill shape, click its second node (the one on the left hump) to show its handles.
 - `clip-gradient`: open `demo-clip.svg`, Layers tab, select "Star shape" and "Dusk gradient", click Set clip, click an empty spot of the pasteboard.
 - `laser-toolpath`: Machines tab, expand "Generic laser", Add page; Import `demo-landscape.svg` (selected, press the operation Cut), in Layers select Wave 1 and Wave 2 and press Score, select Star and press Engrave; open the Operations tab, press Toolpath view, Ctrl+wheel to zoom out, wheel to pan, Hide panel (this closes the panel; it is only done last, for the shot).
+- `plotter-job`: Machines tab, expand "Cricut Maker 3", Add page; Import `demo-landscape.svg` (stays selected), press the operation Cut; in Layers select Wave 2 and Wave 1 (Shift) and press Draw; open the Operations tab, press Toolpath view, click an empty spot, Ctrl+wheel to zoom out and wheel to pan (the panel stays open: it shows Draw 1, Cut 1 and Export job file).
+- `embroidery-stitches`: Machines tab, expand "W6 EU7", Add page; Import `demo-badge.svg`; in Layers select Leaf, then Star (each: press Tatami fill), Badge and Ring (each: Satin), Vein (Running stitch); Operations tab, Toolpath view (the stitch simulation), Ctrl+wheel to zoom in.
+- `cnc-toolpath`: Machines tab, expand "Generic GRBL router", Add page; Import `demo-parts.svg`; in Layers select Plate, then Gear (each: Profile outside), Slot (Pocket), the four holes with Shift (Profile inside); Operations tab, Toolpath view (tool-width bands, pocket rings, time and passes in the panel). The Material button next to the play slider shows the removed material instead (not used for the shot).
+- `fonts-browser`: Fonts tab, press Font preview (grid of the seven included open fonts), clear the preview text and type `Sunny`, set Size to about 76 px by clicking the slider, star Great Vibes, EMS Allure and Source Serif 4 as favourites, press the expand icon at the top right of the browser. Only Curvyo's included fonts are listed; no system fonts appear.
+- `trace-multicolour`: Import `demo-logo.png` (Import button), press Trace; open the expander (double chevron) and press Multicolour (palette of 5 colours appears next to the pipette); Ctrl+wheel to zoom out a little and wheel to pan so the whole logo is below the bar. `trace-result`: press Trace again; the result is a group of 5 filled colour shapes.
+
+Screenshot script details: the Chromium driver is the one used for the first four shots (CDP, `Page.setInterceptFileChooserDialog` plus `DOM.setFileInputFiles` to feed Import and Open). Row positions in Layers (CSS px x 1290, first row y 122, 28 px apart, last-drawn object on top) are used to select objects; the machine rows in the Machines tab are 32 px apart.
 
 Convert with Pillow: `Image.open(png).convert("RGB").save(out, "WEBP", quality=75, method=6)`.
 
