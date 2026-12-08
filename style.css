@@ -364,3 +364,12 @@ section { padding: clamp(4rem, 9vw, 7.5rem) 0; }
   .bar .site-nav { grid-column: 1 / -1; grid-row: 2; margin: 0 0 0 -.6rem; flex-wrap: nowrap; overflow-x: auto; }
   .bar .theme-toggle { grid-column: 2; grid-row: 1; margin: 0; }
 }
+/* Five items in the nav: a little tighter on phones; below 24.5rem the second row wraps instead of scrolling. */
+@media (max-width: 30rem) {
+  .bar .site-nav a { padding: 0 .25rem; font-size: .8rem; }
+  .bar .site-nav a::after { left: .25rem; right: .25rem; }
+}
+@media (max-width: 24.5rem) {
+  .bar .site-nav { flex-wrap: wrap; overflow-x: visible; }
+  :root { --header-h: 9.5rem; }
+}

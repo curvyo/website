@@ -2,7 +2,7 @@
 
 Static product website for [Curvyo](https://github.com/curvyo/curvyo): one vector app to draw, prepare and produce work on laser cutters, cutting plotters, embroidery machines and CNC mills.
 
-Plain HTML and CSS; the docs pages are generated from Markdown by one stdlib Python script (`tools/build.sh`). No framework, one tiny script (the light/dark switch), no external fonts, CDNs or trackers.
+Plain HTML and CSS; the docs and specs pages are generated from Markdown by stdlib Python scripts (`tools/build.sh`). No framework, two tiny scripts (the light/dark switch, and a search box on the specs list that is optional), no external fonts, CDNs or trackers.
 
 ## Preview
 
@@ -20,10 +20,16 @@ style.css             the only stylesheet for the pages and the docs chrome (lig
 favicon.svg
 docs/                 snapshot of the product repository's docs/ (Markdown source; only the generated HTML is published)
 docs/SOURCE.txt       the product commit the snapshot comes from, and what was left out
+specs/                snapshot of the product's feature specs: one <id>-<slug>.md per product folder specs/<id>-<slug>/specification.md (nothing else of those folders)
+specs/SOURCE.txt     the product commit the specs snapshot comes from, and the folders that had no specification.md
 tools/sync-docs.sh    re-copies docs/ from a product checkout
+tools/sync-specs.sh   re-copies the specification.md of every spec folder from a product checkout
 tools/build.sh        builds _site/: copies the pages and assets, generates the docs
 tools/build-docs.py   renders docs/**/*.md to _site/docs/**/*.html (stdlib only): docs index, navigation, table of contents, heading anchors
 tools/docs.css        styles of the generated docs pages (published as docs/docs.css)
+tools/build-specs.py  renders specs/*.md to _site/specs/*.html and the index (stdlib only; imports the renderer and page chrome of build-docs.py): state from the Status line, badges, state filter, link rewriting, removal of personal data
+tools/specs.css       styles of the specs pages (published as specs/specs.css)
+tools/specs.js        optional text search on the specs list (published as specs/specs.js)
 tools/check.sh        builds, then checks every generated page: lang, title, description, viewport, ids, links, anchors, image alt text and size attributes
 assets/fonts/         Inter variable font, Latin subset (woff2, self-hosted, SIL OFL 1.1: Inter-OFL.txt)
 assets/screens/       editor screenshots (WebP) and, in source/, the demo documents
@@ -34,6 +40,8 @@ Design: Swiss minimal. Paper off-white and near-black with one accent colour, `#
 ## Content rules
 
 - Claim only what a Done spec of the product repository delivers. Planned work appears at most as one line, marked as planned.
+- Specs are published as working documents, with their state and the raw `Status:` line. The specs index says that only Done specs describe built features and that Draft, Ready and Partly done specs are plans, not promises. Never describe a spec that is not Done as a feature on the pages of the site.
+- Spec text is scanned when it is built: example person names are replaced, email addresses, absolute home paths and secret-like lines are removed (`scrub` in `tools/build-specs.py`; it prints what it changed). Add a rule there when a new kind of personal data shows up.
 - Screenshots only of the real editor (see "Screenshots"), no invented numbers, no email addresses, no personal names.
 - Everything in this repository is English.
 
@@ -80,13 +88,24 @@ tools/sync-docs.sh /path/to/curvyo some-ref   # or from another ref
 
 The script only reads the product checkout (`git archive`). It leaves out `docs/design-drafts` (raw design work files), withholds any file with an absolute home-directory path or a secret-like string, copies the product `README.md` as `docs/product-readme.md`, writes `docs/SOURCE.txt` with the source commit, and rebuilds the generated docs index. Review `git diff --stat` and commit the result.
 
+## Sync the specs
+
+```sh
+tools/sync-specs.sh /path/to/curvyo            # from origin/main of that checkout (default path: ../curvyo)
+tools/sync-specs.sh /path/to/curvyo some-ref   # or from another ref
+```
+
+Like the docs sync it only reads the product checkout (`git archive`). For every folder `specs/<id>-<slug>/` it copies `specification.md` to `specs/<id>-<slug>.md` (not adrs, plans, UX notes, spikes or fixtures; folders without `specification.md` are skipped) and writes `specs/SOURCE.txt` with the source commit. Review `git diff --stat`, check the report of `tools/build-specs.py` (unmapped statuses, redactions, link notes) and commit.
+
+State of a spec, derived from its `Status:` line: starts with `Done` is Done (`Done except ...` is Partly done); starts with `In progress`, `Ready` or `Draft` is that state; any other line that mentions `Done` (`Slice 1 Done`, `Part A Done`, `Stage 1 Done`) is Partly done; anything else is Draft and listed as unmapped in the build output. Links to other specs (Markdown links, and code spans such as `0112` or `specs/0049-.../`) point to the generated page; links to files that are not published (adrs.md, plan.md, source files, docs/) go to the product repository on GitHub; an anchor that does not exist is dropped.
+
 ## Check
 
 ```sh
 tools/check.sh
 ```
 
-Needs only `sh` and `python3`. It runs `tools/build.sh` first and checks the generated `_site/` (the docs build itself fails on a Markdown link that points nowhere in the snapshot; links to product files outside `docs/` become GitHub links). Run it before every commit.
+Needs only `sh` and `python3`. It runs `tools/build.sh` first and checks the generated `_site/`, docs and specs pages alike (the docs build itself fails on a Markdown link that points nowhere in the snapshot; links to product files outside `docs/` become GitHub links). Run it before every commit.
 
 ## Build
 
@@ -102,7 +121,7 @@ The site is plain files: copy the repository root (without `.git` and `tools/`) 
 
 ## Licence
 
-AGPL-3.0-or-later, same as the product (product ADR 0006); see `LICENSE`. The Markdown files under `docs/` (and the pages generated from them) are a copy of the product repository's documents.
+AGPL-3.0-or-later, same as the product (product ADR 0006); see `LICENSE`. The Markdown files under `docs/` and `specs/` (and the pages generated from them) are a copy of the product repository's documents.
 
 ## Hosting
 
