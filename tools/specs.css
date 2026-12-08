@@ -1,0 +1,70 @@
+/* Spec pages and the specs index. Uses the tokens of ../style.css and ../docs/docs.css. Published as specs/specs.css. */
+:root {
+  --st-done: #1a7f4b; --st-ready: #2f6fee; --st-progress: #b25e09; --st-partly: #7a4fd6; --st-draft: #7b7b80;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --st-done: #4cc38a; --st-ready: #6f9bff; --st-progress: #f0a24b; --st-partly: #a98cff; --st-draft: #9a9a9f; }
+}
+:root[data-theme="dark"] { --st-done: #4cc38a; --st-ready: #6f9bff; --st-progress: #f0a24b; --st-partly: #a98cff; --st-draft: #9a9a9f; }
+
+[hidden] { display: none !important; }
+
+/* a spec page has no left navigation: the table of contents sits beside the text */
+@media (min-width: 62rem) {
+  .docs-layout.spec-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "toc" "main"; }
+}
+@media (min-width: 75rem) {
+  .docs-layout.spec-layout.has-toc { grid-template-columns: minmax(0, 1fr) 14rem; grid-template-areas: "main toc"; gap: 1.5rem 4rem; }
+  .docs-layout.spec-layout.has-toc > .doc { max-width: 52rem; }
+}
+
+/* state badge: text in the normal text colour (AA on both themes), the state colour is a dot */
+.badge { display: inline-flex; align-items: center; gap: .4rem; padding: .1rem .6rem; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--text); font-size: .78rem; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.badge::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--st-draft); flex: none; }
+.st-done::before { background: var(--st-done); }
+.st-ready::before { background: var(--st-ready); }
+.st-in-progress::before { background: var(--st-progress); }
+.st-partly-done::before { background: var(--st-partly); }
+.st-draft::before { background: var(--st-draft); }
+.spec-id { font: .8rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+
+/* index */
+.spec-intro p:last-child { margin-bottom: 0; }
+.spec-intro p { max-width: 46rem; }
+.spec-filter { margin-top: 2rem; }
+.spec-filter > input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.spec-filter > label { display: inline-flex; align-items: center; gap: .4rem; margin: 0 .35rem .5rem 0; min-height: 40px; padding: 0 .9rem; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--text); font-size: .9rem; font-weight: 500; cursor: pointer; }
+.spec-filter > label:hover { border-color: var(--accent); }
+.spec-filter > input:checked + label { background: var(--text); color: var(--bg); border-color: var(--text); }
+.spec-filter > input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 3px; }
+.spec-filter .count, .spec-group .count { color: var(--muted); font-weight: 500; font-size: .8em; }
+.spec-filter > input:checked + label .count { color: inherit; opacity: .8; }
+#f-in-progress:checked ~ .spec-groups .spec-group:not([data-state="in-progress"]),
+#f-ready:checked ~ .spec-groups .spec-group:not([data-state="ready"]),
+#f-partly-done:checked ~ .spec-groups .spec-group:not([data-state="partly-done"]),
+#f-draft:checked ~ .spec-groups .spec-group:not([data-state="draft"]),
+#f-done:checked ~ .spec-groups .spec-group:not([data-state="done"]) { display: none; }
+.spec-search { margin: .5rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.spec-search label { font-size: .875rem; color: var(--muted); }
+.spec-search input { width: min(100%, 22rem); min-height: 40px; padding: 0 .8rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+#spec-count { font-size: .875rem; color: var(--muted); }
+.spec-groups { margin-top: 1rem; }
+.spec-group { padding-top: 2.5rem; }
+.spec-group h2 { font-size: clamp(1.4rem, 2.6vw, 1.75rem); margin: 0 0 .4rem; }
+.spec-blurb { color: var(--muted); max-width: 46rem; }
+.spec-list { list-style: none; margin: 1.25rem 0 0; padding: 0; border-top: 1px solid var(--line); }
+.spec-item { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.spec-title { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+.spec-line { margin: .35rem 0 .25rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.spec-sum { margin: 0; color: var(--muted); font-size: .95rem; max-width: 52rem; overflow-wrap: anywhere; }
+
+/* spec page */
+.spec-box { margin: 0 0 2rem; padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; font-size: .92rem; line-height: 1.6; }
+.spec-box p { margin: 0; }
+.spec-box-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
+.spec-state-note { color: var(--muted); }
+.spec-box-label { margin-top: .9rem !important; font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.spec-status-raw { margin-top: .25rem !important; overflow-wrap: anywhere; }
+details.spec-status-raw { margin-top: .25rem; }
+details.spec-status-raw summary { cursor: pointer; }
+details.spec-status-raw p { margin: .6rem 0 0; }

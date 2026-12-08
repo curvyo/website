@@ -39,6 +39,10 @@ class Ctx:
         self.used_ids = {"main", "page-toc", "docs-nav", "content"}
         self.stash = []
 
+    def code_span(self, body):
+        """HTML of one code span (the specs build links spec ids here)."""
+        return "<code>" + esc(body, quote=False) + "</code>"
+
     def hold(self, s):
         self.stash.append(s)
         return "\x00%d\x00" % (len(self.stash) - 1)
@@ -102,7 +106,7 @@ def _inline(text, ctx):
         body = m.group(2).replace("\n", " ")
         if body.startswith(" ") and body.endswith(" ") and body.strip():
             body = body[1:-1]
-        return ctx.hold("<code>" + esc(body, quote=False) + "</code>")
+        return ctx.hold(ctx.code_span(body))
     text = re.sub(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", code, text, flags=re.S)
     # backslash escapes
     text = re.sub(r"\\([\\`*_{}\[\]()#+\-.!|<>~])", lambda m: ctx.hold(esc(m.group(1), quote=False)), text)
@@ -413,9 +417,11 @@ def build_groups(entries):
     return [g for g in groups if g[2]]
 
 
-def page(depth_to_root, title, description, body_html, nav_html, toc_html, current_nav="docs", index_layout=False):
+def page(depth_to_root, title, description, body_html, nav_html, toc_html, current_nav="docs", index_layout=False, layout_extra="", head_extra=""):
     r = depth_to_root
-    layout_cls = "docs-layout" + (" has-toc" if toc_html else "") + (" no-nav" if index_layout else "")
+    layout_cls = "docs-layout" + (" has-toc" if toc_html else "") + (" no-nav" if index_layout else "") + layout_extra
+    cur_docs = ' aria-current="page"' if current_nav == "docs" else ""
+    cur_specs = ' aria-current="page"' if current_nav == "specs" else ""
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -428,7 +434,7 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
 <link rel="stylesheet" href="{r}style.css">
 <script src="{r}assets/theme.js"></script>
 <link rel="stylesheet" href="{r}docs/docs.css">
-</head>
+{head_extra}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -438,7 +444,8 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
       <a href="{r}index.html">Home</a>
       <a href="{r}why.html">Why Curvyo</a>
       <a href="{r}features.html">Features</a>
-      <a href="{r}docs/index.html" aria-current="page">Documentation</a>
+      <a href="{r}docs/index.html"{cur_docs}>Documentation</a>
+      <a href="{r}specs/index.html"{cur_specs}>Specs</a>
     </nav>
     <button class="theme-toggle" type="button" hidden aria-label="Switch colour theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="sun" cx="12" cy="12" r="4.2"/><path class="rays" d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/><path class="moon" d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z"/></svg></button>
   </div>
@@ -459,9 +466,10 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
       <a href="{r}why.html">Why Curvyo</a>
       <a href="{r}features.html">Features</a>
       <a href="{r}docs/index.html">Documentation</a>
+      <a href="{r}specs/index.html">Specs</a>
       <a href="https://github.com/curvyo/curvyo">Source code</a>
     </nav>
-    <p class="foot-note">Free software, AGPL-3.0-or-later. This site makes no third-party requests and uses no trackers; its only script is the light/dark switch.</p>
+    <p class="foot-note">Free software, AGPL-3.0-or-later. This site makes no third-party requests and uses no trackers; its only scripts are the light/dark switch and, on the specs list, a filter.</p>
   </div>
 </footer>
 </body>
