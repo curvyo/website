@@ -1,7 +1,7 @@
 Snapshot of the specs/*/specification.md files of the Curvyo product repository.
-commit: 4243795df029ccd960e272c03a58dcb4d12aa458
+commit: 1161c399208b7ee205b4c11de35b9f27fa4dda07
 ref: origin/main
 commit date: 2026-12-08
-specs copied: 178
+specs copied: 179
 not copied: adrs.md, plan.md, ux-notes.md, spikes and fixtures of every spec folder
 folders without specification.md (skipped): 0108-trace-library-extraction
