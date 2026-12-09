@@ -8,9 +8,14 @@ footer, a docs navigation, a table of contents and heading anchors. The build fa
 points nowhere in the snapshot or on a missing anchor. Links that leave docs/ go to the product repository.
 """
 import html
+import importlib.util
 import os
 import re
 import sys
+
+_c = importlib.util.spec_from_file_location("chrome", os.path.join(os.path.dirname(os.path.abspath(__file__)), "chrome.py"))
+chrome = importlib.util.module_from_spec(_c)
+_c.loader.exec_module(chrome)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SRC = os.path.join(ROOT, "docs")
@@ -417,11 +422,9 @@ def build_groups(entries):
     return [g for g in groups if g[2]]
 
 
-def page(depth_to_root, title, description, body_html, nav_html, toc_html, current_nav="docs", index_layout=False, layout_extra="", head_extra=""):
+def page(depth_to_root, title, description, body_html, nav_html, toc_html, index_layout=False, layout_extra="", head_extra=""):
     r = depth_to_root
     layout_cls = "docs-layout" + (" has-toc" if toc_html else "") + (" no-nav" if index_layout else "") + layout_extra
-    cur_docs = ' aria-current="page"' if current_nav == "docs" else ""
-    cur_specs = ' aria-current="page"' if current_nav == "specs" else ""
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -437,43 +440,13 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
 {head_extra}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-  <div class="wrap bar">
-    <a class="brand" href="{r}index.html"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 22C5 8 27 8 27 22" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="5" cy="22" r="3" fill="currentColor"/><circle cx="27" cy="22" r="3" fill="currentColor"/></svg>Curvyo</a>
-    <nav class="site-nav" aria-label="Main">
-      <a href="{r}index.html">Home</a>
-      <a href="{r}why.html">Why Curvyo</a>
-      <a href="{r}features.html">Features</a>
-      <a href="{r}docs/index.html"{cur_docs}>Documentation</a>
-      <a href="{r}specs/index.html"{cur_specs}>Specs</a>
-    </nav>
-    <button class="theme-toggle" type="button" hidden aria-label="Switch colour theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="sun" cx="12" cy="12" r="4.2"/><path class="rays" d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/><path class="moon" d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z"/></svg></button>
-  </div>
-</header>
+{chrome.header(r, "docs")}
 <div class="wrap {layout_cls}">
 {nav_html}{toc_html}<main id="main" class="doc">
 {body_html}
 </main>
 </div>
-<footer class="site-footer">
-  <div class="wrap foot">
-    <div>
-      <a class="brand" href="{r}index.html"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 22C5 8 27 8 27 22" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="5" cy="22" r="3" fill="currentColor"/><circle cx="27" cy="22" r="3" fill="currentColor"/></svg>Curvyo</a>
-      <p>One vector app to draw, prepare and produce.</p>
-    </div>
-    <nav class="foot-nav" aria-label="Footer">
-      <a href="{r}index.html">Home</a>
-      <a href="{r}why.html">Why Curvyo</a>
-      <a href="{r}features.html">Features</a>
-      <a href="{r}docs/index.html">Documentation</a>
-      <a href="{r}specs/index.html">Specs</a>
-      <a href="https://github.com/curvyo/curvyo">Source code</a>
-      <a href="{r}imprint.html">Imprint</a>
-      <a href="{r}privacy.html">Privacy</a>
-    </nav>
-    <p class="foot-note">Free software, AGPL-3.0-or-later. This site makes no third-party requests and uses no trackers; its only scripts are the light/dark switch and, on the specs list, a filter.</p>
-  </div>
-</footer>
+{chrome.footer(r)}
 </body>
 </html>
 '''
@@ -518,7 +491,8 @@ def main():
     def nav_for(rel):
         cur = html_of(rel)
         parts = ['<nav class="docs-nav" id="docs-nav" aria-label="Documentation">',
-                 f'<p class="docs-nav-all"><a href="{rel_href(cur, "index.html")}">All documentation</a></p>']
+                 f'<p class="docs-nav-all"><a href="{rel_href(cur, "index.html")}">All documentation</a></p>',
+                 f'<p class="docs-nav-all"><a href="{rel_href(cur, "specs/index.html")}">Feature specs</a></p>']
         for name, _, rels in groups:
             opened = " open" if group_of.get(rel) == name else ""
             parts.append(f"<details{opened}><summary>{esc(name)} <span class=\"count\">{len(rels)}</span></summary><ul>")
@@ -593,7 +567,7 @@ def main():
     snap = f" at commit <code>{esc(source_sha[:9])}</code>" if source_sha else ""
     body = (f'<h1>Documentation</h1>\n<p class="lead">How Curvyo is built, decided and run: guides, architecture decisions, requirements, the design system and the working playbooks.</p>\n'
             f'<p class="note">This is a snapshot of the product repository\'s <code>docs/</code> folder{snap}, rendered as pages. '
-            f'Links to files outside <code>docs/</code>, such as specs and source code, lead to the product repository on GitHub. See <a href="SOURCE.html">the snapshot source</a>.</p>\n'
+            f'Links to files outside <code>docs/</code>, such as specs and source code, lead to the product repository on GitHub. See <a href="SOURCE.html">the snapshot source</a>. The <a href="specs/index.html">feature specs</a> are published below the documentation.</p>\n'
             + "\n".join(blocks))
     full = page("../", "Documentation - Curvyo",
                 "Curvyo documentation: guides, architecture decisions, requirements, design system, playbooks, runbooks and reference.",

@@ -27,9 +27,10 @@ tools/sync-specs.sh   re-copies the specification.md of every spec folder from a
 tools/build.sh        builds _site/: copies the pages and assets, generates the docs
 tools/build-docs.py   renders docs/**/*.md to _site/docs/**/*.html (stdlib only): docs index, navigation, table of contents, heading anchors
 tools/docs.css        styles of the generated docs pages (published as docs/docs.css)
-tools/build-specs.py  renders specs/*.md to _site/specs/*.html and the index (stdlib only; imports the renderer and page chrome of build-docs.py): state from the Status line, badges, state filter, link rewriting, removal of personal data
-tools/specs.css       styles of the specs pages (published as specs/specs.css)
-tools/specs.js        optional text search on the specs list (published as specs/specs.js)
+tools/chrome.py        the site header and footer, the one place that lists the navigation links (static pages carry <!--site-header--> and <!--site-footer--> markers)
+tools/build-specs.py  renders specs/*.md to _site/docs/specs/*.html and the index (stdlib only; imports the renderer and page chrome of build-docs.py): state from the Status line, badges, state filter, link rewriting, removal of personal data
+tools/specs.css       styles of the specs pages (published as docs/specs/specs.css)
+tools/specs.js        optional text search on the specs list (published as docs/specs/specs.js)
 tools/check.sh        builds, then checks every generated page: lang, title, description, viewport, ids, links, anchors, image alt text and size attributes
 assets/fonts/         Inter variable font, Latin subset (woff2, self-hosted, SIL OFL 1.1: Inter-OFL.txt)
 assets/screens/       editor screenshots (WebP) and, in source/, the demo documents

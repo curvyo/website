@@ -4,7 +4,7 @@
 Usage: python3 -I tools/build-specs.py <site-root>   (tools/build.sh calls it with _site)
 
 Reads specs/<id>-<slug>.md (one specification.md per product spec folder, see tools/sync-specs.sh) and writes
-<site-root>/specs/<id>-<slug>.html plus an index with state badges, specs.css and specs.js. The Markdown renderer,
+<site-root>/docs/specs/<id>-<slug>.html plus an index with state badges, specs.css and specs.js. The Markdown renderer,
 page chrome and styling are those of tools/build-docs.py (imported, not copied). Each spec's state is derived from
 its "Status:" line (derive_state). Personal data is removed before rendering (scrub). Links between specs become
 links between the generated pages; links to files that are not published (adrs.md, plan.md, source files, docs/)
@@ -201,7 +201,7 @@ def badge(state):
 
 def main():
     site = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "_site"))
-    out = os.path.join(site, "specs")
+    out = os.path.join(site, "docs", "specs")
     files = sorted(f for f in os.listdir(SRC) if f.endswith(".md") and f != "README.md")
     known = {f[:-3] for f in files}
     source = open(os.path.join(SRC, "SOURCE.txt"), encoding="utf-8").read() if os.path.exists(os.path.join(SRC, "SOURCE.txt")) else ""
@@ -285,8 +285,8 @@ def main():
                 f'{(" at commit <code>" + esc(sha[:9]) + "</code>") if sha else ""}. Names of example users and personal data are removed. '
                 f'The product repository is the source of truth. <a href="index.html">All specs</a>.</p>')
         desc = (s["summary"] or s["title"])[:200]
-        full = bd.page("../", f"{s['title']} - Curvyo specs", f"{s['state']}: {desc}", head + "\n" + s["body"] + "\n" + foot, "", toc_html,
-                       current_nav="specs", layout_extra=" spec-layout", head_extra=head_extra)
+        full = bd.page("../../", f"{s['title']} - Curvyo specs", f"{s['state']}: {desc}", head + "\n" + s["body"] + "\n" + foot, "", toc_html,
+                       layout_extra=" spec-layout", head_extra=head_extra)
         with open(os.path.join(out, s["folder"] + ".html"), "w", encoding="utf-8") as fh:
             fh.write(full)
         rendered[s["folder"]] = True
@@ -319,8 +319,8 @@ def main():
             f'<div class="spec-search" id="spec-search" hidden><label for="spec-q">Search titles and summaries</label><input type="search" id="spec-q" autocomplete="off"> '
             f'<span id="spec-count" role="status" aria-live="polite"></span></div>\n'
             f'<div class="spec-groups">\n' + "\n".join(groups) + "\n</div>\n</div>")
-    full = bd.page("../", "Specs - Curvyo", "Curvyo feature specs: working documents with their status. Only Done specs describe built features; Draft and Ready are plans.",
-                   body, "", "", current_nav="specs", index_layout=True, layout_extra=" spec-index",
+    full = bd.page("../../", "Specs - Curvyo", "Curvyo feature specs: working documents with their status. Only Done specs describe built features; Draft and Ready are plans.",
+                   body, "", "", index_layout=True, layout_extra=" spec-index",
                    head_extra=head_extra + '<script src="specs.js" defer></script>\n')
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(full)
@@ -330,8 +330,8 @@ def main():
     src_html = (f'<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Specs</a></nav>\n<h1 id="snapshot-source">{src_title}</h1>\n'
                 f'<pre tabindex="0"><code>{esc(source, quote=False)}</code></pre>')
     with open(os.path.join(out, "SOURCE.html"), "w", encoding="utf-8") as fh:
-        fh.write(bd.page("../", f"{src_title} - Curvyo specs", "Where this copy of the specs comes from.", src_html, "", "",
-                         current_nav="specs", index_layout=True, layout_extra=" spec-index", head_extra=head_extra))
+        fh.write(bd.page("../../", f"{src_title} - Curvyo specs", "Where this copy of the specs comes from.", src_html, "", "",
+                         index_layout=True, layout_extra=" spec-index", head_extra=head_extra))
 
     for name in ("specs.css", "specs.js"):
         with open(os.path.join(HERE, name), encoding="utf-8") as fh, open(os.path.join(out, name), "w", encoding="utf-8") as fo:
