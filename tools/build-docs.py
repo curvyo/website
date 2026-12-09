@@ -468,6 +468,8 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
       <a href="{r}docs/index.html">Documentation</a>
       <a href="{r}specs/index.html">Specs</a>
       <a href="https://github.com/curvyo/curvyo">Source code</a>
+      <a href="{r}imprint.html">Imprint</a>
+      <a href="{r}privacy.html">Privacy</a>
     </nav>
     <p class="foot-note">Free software, AGPL-3.0-or-later. This site makes no third-party requests and uses no trackers; its only scripts are the light/dark switch and, on the specs list, a filter.</p>
   </div>

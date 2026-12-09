@@ -373,3 +373,9 @@ section { padding: clamp(4rem, 9vw, 7.5rem) 0; }
   .bar .site-nav { flex-wrap: wrap; overflow-x: visible; }
   :root { --header-h: 9.5rem; }
 }
+
+/* ---------- legal pages (imprint, privacy) ---------- */
+.legal { padding: 3rem 0 4rem; }
+.legal .wrap { max-width: 44rem; }
+.legal h2 { font-size: 1.2rem; margin: 2rem 0 .4rem; }
+.legal p { line-height: 1.7; margin: 0 0 1rem; }
