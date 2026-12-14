@@ -15,7 +15,7 @@
 .mcard h3 { margin: 0; font-size: 1.02rem; line-height: 1.3; scroll-margin-top: calc(var(--header-h, 4rem) + 1rem); }
 .mcard p { margin: 0; }
 .mcard .vendor { color: var(--muted); font-size: .85rem; margin-top: -.35rem; }
-.mcard .note-line { color: var(--muted); font-size: .85rem; }
+.mcard details .note-line { margin: .4rem 0 0; }
 .mcard .facts { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; padding: 0; list-style: none; }
 .mcard .facts li { margin: 0; padding: 0 .55rem; border: 1px solid var(--line-strong); border-radius: 999px; font-size: .8rem; line-height: 1.7; white-space: nowrap; }
 .mcard .area span { color: var(--muted); font-size: .85rem; margin-right: .3rem; }
