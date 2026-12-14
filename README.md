@@ -27,7 +27,7 @@ tools/sync-specs.sh   re-copies the specification.md of every spec folder from a
 machines/             snapshot of the machine database (entries, scripts/lightburn.py, SCHEMA.md, LICENSE; CC0 1.0)
 machines/SOURCE.txt   the machine-database commit the snapshot comes from
 tools/sync-machines.sh re-copies machines/ from a machine-database checkout
-tools/build-machines.py builds _site/machines/: the list page, every entry as TOML, a LightBurn .lbzip per laser and one with all lasers
+tools/build-machines.py builds _site/machines/: the list page, every entry as TOML, per laser and for all lasers a LightBurn 2 .lbzip and a LightBurn 1.x .lbdev
 tools/build.sh        builds _site/: copies the pages and assets, generates the docs
 tools/build-docs.py   renders docs/**/*.md to _site/docs/**/*.html (stdlib only): docs index, navigation, table of contents, heading anchors
 tools/docs.css        styles of the generated docs pages (published as docs/docs.css)
