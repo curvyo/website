@@ -8,6 +8,8 @@ schema = 1
 id     = "acme-l10"
 name   = "Acme L10 10 W"
 vendor = "Acme"
+# status = "placeholder"                                    # optional, see below
+# note   = "No vendor document gives the work area."        # why it is a placeholder; required for one
 
 [[sources]]
 id    = "manual"
@@ -16,7 +18,7 @@ url   = "https://example.com/l10-manual.pdf"
 
 [machine]
 kind       = { v = "laser", src = "manual", at = "p. 3" }   # laser | cnc
-controller = { v = "grbl",  src = "manual", at = "p. 3" }   # grbl | grblhal
+controller = { v = "grbl",  src = "manual", at = "p. 3" }   # see Controllers
 work_area  = { v = [400, 400], src = "manual", at = "p. 3" } # X, Y
 max_speed  = { v = 10000, src = "manual", at = "p. 3" }      # fastest travel the vendor states
 homing     = { v = true, src = "manual", at = "p. 12" }      # limit switches fitted
@@ -47,11 +49,16 @@ Rules (checked by `scripts/check.py`; the Curvyo app checks the same and is the 
 
 - `schema`, `id`, `name`, `vendor` and at least one `[[sources]]` are required; every source has `id`
   and `title`, and `url` unless its id is `own` (own measurements).
-- `[machine]` with `kind`, `controller` and `work_area` is required. `[laser]` only for a laser,
-  `[cnc]` only for a mill.
+- `[machine]` with `kind`, `controller` and `work_area` is required, except in a placeholder. `[laser]`
+  only for a laser, `[cnc]` only for a mill.
+- A **placeholder** (`status = "placeholder"`) is a machine we know exists but cannot yet fill from vendor
+  documents. It needs `note` (what is missing and why, e.g. "product page blocked, manual gives no work
+  area"), at least one source (normally the vendor's product page) and `machine.kind`. Everything it does
+  state is sourced like in any other entry. Programs should list a placeholder as "known, not yet described"
+  and never drive a machine from it. When the missing values are found, remove `status` and `note`.
 - Every other value is `{ v, src, at }`: `src` names a source id, `at` says where in it (page, section).
 - A value the vendor does not state is left out, never guessed.
-- An unknown table or key is an error: the format grows only by raising `schema`.
+- An unknown table or key is an error: once release `v1` is tagged, the format grows only by raising `schema`.
 - Values are copied from the vendor's own public manuals, datasheets or product pages. A manual the vendor
   wrote that is re-hosted on a manual archive (manualslib, manuals.plus) counts; cite the archive URL and say
   whose manual it is in the source title. The manual files themselves are never added to this repository.
@@ -60,3 +67,26 @@ Rules (checked by `scripts/check.py`; the Curvyo app checks the same and is the 
   and S value scale from it. A profile you made for your own machine counts as `own`. The device files that
   ship inside LightBurn, Fusion or other programs are never read or copied, and profile files are never added
   to this repository. Values from other open projects may be used to find a source, never as the source.
+
+## Controllers
+
+`machine.controller` names what runs the machine: lower case `a-z 0-9 -`. Use one of these when it fits,
+and add a new name to this list in the same pull request when none does:
+
+| value | controller |
+|---|---|
+| `grbl` | Grbl 1.1 and its direct ports (Grbl-ESP32 laser builds, vendor forks that speak the Grbl protocol) |
+| `grblhal` | grblHAL |
+| `fluidnc` | FluidNC |
+| `linuxcnc` | LinuxCNC |
+| `mach3`, `mach4` | Mach3, Mach4 (motion controller named in the entry's sources) |
+| `masso` | MASSO |
+| `redline` | Redline CNC controller (RealTime CNC) |
+| `buildbotics` | Buildbotics |
+| `carbide-motion` | Carbide 3D controller, only when the vendor does not say it runs Grbl |
+| `ruida` | Ruida (DSP laser controllers) |
+| `marlin` | Marlin |
+| `smoothieware` | Smoothieware |
+| `ezcad` | EZCAD / BSL galvo controllers |
+
+Only `grbl` and `grblhal` laser entries export to LightBurn device files (`scripts/lightburn.py`).

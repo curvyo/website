@@ -11,7 +11,7 @@ rate and S value scale. Everything else (simulation speeds, dock layout, port na
 and is ignored. The file must be the machine vendor's own published profile; cite its download URL with --url,
 or use --own for a profile you made for your own machine. The file itself is never added to this repository.
 
-export writes a LightBurn device file from laser entries: one device per entry. A .lbzip bundles them with
+export writes a LightBurn device file from GRBL laser entries (placeholders and other controllers are skipped). A .lbzip bundles them with
 a LightBurn manifest. Values the entry does not state are left at LightBurn's defaults.
 """
 import argparse
@@ -87,7 +87,7 @@ def to_entry(file_name, device, vendor, source):
     if not display:
         raise Problem(f"{file_name}: device without DisplayName")
     if controller is None:
-        raise Problem(f"{file_name}: {display}: controller {device.get('Name')!r} is not GRBL or grblHAL (schema 1)")
+        raise Problem(f"{file_name}: {display}: controller {device.get('Name')!r} is not GRBL or grblHAL; only GRBL devices are supported")
     width, height = device.get("Width"), device.get("Height")
     if not (number(width) and number(height)):
         raise Problem(f"{file_name}: {display}: no work area")
@@ -143,12 +143,25 @@ def guid(entry_id):
     return base64.b64encode(hashlib.sha256(entry_id.encode()).digest()).decode()[:10].replace("+", "A").replace("/", "B")
 
 
-def to_device(entry):
-    """Maps one laser entry (parsed TOML) to a LightBurn device dict. Raises Problem for a mill."""
-    machine = entry.get("machine", {})
+def not_exportable(entry):
+    """Why an entry cannot become a LightBurn GRBL device, or None when it can."""
     v = lambda table, key: entry.get(table, {}).get(key, {}).get("v")
     if v("machine", "kind") != "laser":
-        raise Problem(f"{entry.get('id')}: LightBurn devices are lasers; this entry is {v('machine', 'kind')!r}")
+        return f"LightBurn devices are lasers; this entry is {v('machine', 'kind')!r}"
+    if entry.get("status") == "placeholder":
+        return "a placeholder"
+    if v("machine", "controller") not in ("grbl", "grblhal"):
+        return f"controller {v('machine', 'controller')!r}: only GRBL lasers are exported"
+    return None
+
+
+def to_device(entry):
+    """Maps one exportable laser entry (parsed TOML) to a LightBurn device dict. Raises Problem otherwise."""
+    machine = entry.get("machine", {})
+    v = lambda table, key: entry.get(table, {}).get(key, {}).get("v")
+    why = not_exportable(entry)
+    if why:
+        raise Problem(f"{entry.get('id')}: {why}")
     width, height = machine["work_area"]["v"]
     transport = v("connection", "transport") or "usb-serial"
     if transport != "usb-serial":
@@ -237,11 +250,11 @@ def main(argv):
         if args.command == "export":
             entries = [tomllib.loads(p.read_text(encoding="utf-8")) for p in args.entries]
             for entry in entries:
-                if entry.get("machine", {}).get("kind", {}).get("v") != "laser":
-                    print(f"{entry.get('id')}: skipped, not a laser", file=sys.stderr)
-            entries = [e for e in entries if e.get("machine", {}).get("kind", {}).get("v") == "laser"]
+                if not_exportable(entry):
+                    print(f"{entry.get('id')}: skipped, {not_exportable(entry)}", file=sys.stderr)
+            entries = [e for e in entries if not not_exportable(e)]
             if not entries:
-                raise Problem("no laser entries to export")
+                raise Problem("no GRBL laser entries to export")
             write_devices(entries, args.out)
             print(f"{len(entries)} devices -> {args.out}", file=sys.stderr)
             return 0
