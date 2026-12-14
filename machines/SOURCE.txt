@@ -1,6 +1,6 @@
 Snapshot of the Curvyo machine database (https://github.com/curvyo/machine-database), CC0 1.0.
-commit: 0a92bdd3d1275c51b6b41a57fdd1018caeb797a3
-ref: origin/story/lightburn
+commit: 0419ae2fd3682a881f152b704ee1448f4d7285a5
+ref: origin/main
 commit date: 2026-12-14
 entries: 6
 copied: data/machines/*.toml, scripts/lightburn.py, SCHEMA.md, LICENSE
