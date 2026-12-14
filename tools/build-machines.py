@@ -45,7 +45,8 @@ def size(value):
 def row(entry):
     eid = entry["id"]
     kind = v(entry, "machine", "kind")
-    facts = [kind.upper() if kind == "cnc" else kind, v(entry, "machine", "controller")]
+    placeholder = entry.get("status") == "placeholder"
+    facts = [kind.upper() if kind == "cnc" else kind, v(entry, "machine", "controller") or "controller not known"]
     if v(entry, "laser", "optical_power_w"):
         facts.append(f"{v(entry, 'laser', 'optical_power_w'):g} W")
     if v(entry, "cnc", "z_travel"):
@@ -53,12 +54,15 @@ def row(entry):
     sources = ", ".join(f'<a href="{esc(s["url"])}">{esc(s["title"])}</a>' if "url" in s else esc(s["title"])
                         for s in entry["sources"])
     downloads = [f'<a href="{esc(eid)}.toml" download>TOML</a>']
-    if kind == "laser":
+    if not lightburn.not_exportable(entry):
         downloads.append(f'LightBurn <a href="lightburn/{esc(eid)}.lbzip" download>2.x</a> / '
                          f'<a href="lightburn/{esc(eid)}.lbdev" download>1.x</a>')
-    return (f'<tr id="{esc(eid)}"><th scope="row">{esc(entry["name"])}<br><span class="muted">{esc(entry["vendor"])}</span></th>'
-            f'<td>{esc(", ".join(facts))}</td><td>{esc(size(v(entry, "machine", "work_area")))}</td>'
-            f'<td>{sources}</td><td>{" · ".join(downloads)}</td></tr>')
+    area = v(entry, "machine", "work_area")
+    name = esc(entry["name"]) + (' <span class="badge">placeholder</span>' if placeholder else "")
+    note = f'<br><span class="muted">{esc(entry["note"])}</span>' if entry.get("note") else ""
+    return (f'<tr id="{esc(eid)}"><th scope="row">{name}<br><span class="muted">{esc(entry["vendor"])}</span></th>'
+            f'<td>{esc(", ".join(facts))}</td><td>{esc(size(area)) if area else "not known"}</td>'
+            f'<td>{sources}{note}</td><td>{" · ".join(downloads)}</td></tr>')
 
 
 def main():
@@ -67,7 +71,8 @@ def main():
     files = sorted(SRC.glob("*.toml"))
     entries = [tomllib.loads(p.read_text(encoding="utf-8")) for p in files]
     entries.sort(key=lambda e: (e["vendor"].lower(), e["name"].lower()))
-    lasers = [e for e in entries if v(e, "machine", "kind") == "laser"]
+    lasers = [e for e in entries if not lightburn.not_exportable(e)]
+    placeholders = sum(e.get("status") == "placeholder" for e in entries)
 
     for path in files:
         shutil.copyfile(path, out / path.name)
@@ -87,21 +92,23 @@ with, every value with the vendor document it comes from. Free to use for anythi
 <p>Each laser can be downloaded for LightBurn: as a bundle for LightBurn 2 (<code>.lbzip</code>, open it with LightBurn)
 or as a device file for LightBurn 1.x (<code>.lbdev</code>, Devices window, Import).
 A bundle carries only controller, work area, connection and S value scale; LightBurn keeps its defaults for the rest.
-Check the values against your machine before the first job.</p>
-<p><a class="btn" href="lightburn/{BUNDLE}.lbzip" download>All {len(lasers)} lasers for LightBurn 2</a>
+Only GRBL lasers have LightBurn files. Check the values against your machine before the first job.</p>
+<p>Machines marked <span class="badge">placeholder</span> are known, but vendor documents don't yet give
+enough to describe them; the note says what is missing. Have the manual? A pull request is very welcome.</p>
+<p><a class="btn" href="lightburn/{BUNDLE}.lbzip" download>All {len(lasers)} GRBL lasers for LightBurn 2</a>
 <a class="btn secondary" href="lightburn/{BUNDLE}.lbdev" download>for LightBurn 1.x</a></p>
 <div class="table-wrap"><table>
 <thead><tr><th scope="col">Machine</th><th scope="col">Kind</th><th scope="col">Work area</th><th scope="col">Sources</th><th scope="col">Download</th></tr></thead>
 <tbody>
 {chr(10).join(row(e) for e in entries)}
 </tbody></table></div>
-<p class="muted">{len(entries)} entries, snapshot of <a href="{DB}/tree/{esc(commit)}">machine-database {esc(commit[:7])}</a>
+<p class="muted">{len(entries)} entries ({placeholders} placeholders), snapshot of <a href="{DB}/tree/{esc(commit)}">machine-database {esc(commit[:7])}</a>
 ({esc(source.get("commit date", ""))}). Missing a machine or found a wrong value? Open an issue or a pull request there.</p>
 """
     page = bd.page("../", "Machines - Curvyo", "Curvyo machine database: laser cutters and CNC mills with sourced values, "
                    "as TOML and as LightBurn device bundles.", body, "", "", current_nav="machines", index_layout=True)
     (out / "index.html").write_text(page, encoding="utf-8")
-    print(f"machines: {len(entries)} entries, {len(lasers)} lasers for LightBurn")
+    print(f"machines: {len(entries)} entries, {placeholders} placeholders, {len(lasers)} lasers for LightBurn")
 
 
 if __name__ == "__main__":

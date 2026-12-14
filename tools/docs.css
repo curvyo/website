@@ -88,3 +88,4 @@
 
 /* machines page (tools/build-machines.py) */
 .doc .muted { color: var(--muted); font-size: .9em; }
+.doc .badge { display: inline-block; padding: 0 .5rem; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--text); font-size: .75rem; font-weight: 600; line-height: 1.6; white-space: nowrap; vertical-align: middle; }
