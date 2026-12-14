@@ -109,6 +109,7 @@ machine.work_area = { v = [400, 850], src = "own", at = "measured 2026-12-14" }
 
 - `axis` and `id` are lower case `a-z 0-9 -`; `id` is unique in the entry; `name` is shown to people.
 - Every axis lists at least two variants, the plain one included (`no extension`).
+- The first variant of an axis is its default: the one a tool preselects (usually what ships in the box).
 - A combination's id is `<entry id>--<variant id>--<variant id>` (axes in file order); its name is
   `<name> (<variant name>, <variant name>)`. `scripts/machines.py` expands them.
 - A variant states only what it changes; the usual value belongs in the base. In the example, LU2-10A without
