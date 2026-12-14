@@ -3,8 +3,8 @@
 
 Usage: python3 -I tools/build-machines.py <site-root>   (tools/build.sh calls it with _site)
 
-Writes <site-root>/machines/index.html (one card per entry, grouped by kind, with its values, variant combinations
-and sources), machines.css, every entry as .toml, and per GRBL laser combination and for all of them together a
+Writes <site-root>/machines/index.html (one card per entry, grouped by kind, with its values, a pill picker for
+variant combinations and its sources), machines.css, every entry as .toml, and per GRBL laser combination and for all of them together a
 LightBurn 2 bundle (.lbzip) and a LightBurn 1.x device file (.lbdev). The LightBurn files and the variant
 combinations come from the database's own scripts (lightburn.py, machines.py, copied into machines/ by
 tools/sync-machines.sh), so the site and the database agree. Page chrome is that of tools/build-docs.py.
@@ -61,6 +61,50 @@ def facts(entry):
     return "".join(f"<li>{esc(f)}</li>" for f in out)
 
 
+def area_and_links(entry, combo, conflicts):
+    area = size(v(combo, "machine", "work_area"))
+    if ("machine", "work_area") in conflicts:
+        area = "not known (sources disagree)"
+    dl = downloads(combo)
+    return (f'<p class="area"><span>Work area</span> {esc(area)}</p>'
+            f'<p class="links"><a href="{esc(entry["id"])}.toml" download>TOML</a>{" " + dl if dl else ""}</p>')
+
+
+def picker(entry, combos):
+    """One row of pills per variant axis (first variant preselected) and one panel per combination; the script at
+    the end of the page shows the panel of the chosen pills. Without the script every panel is shown, titled."""
+    eid = esc(entry["id"])
+    rows = []
+    for axis, variants in machines.axes(entry):
+        pills = "".join(f'<label class="pill"><input type="radio" name="v-{eid}-{esc(axis)}" value="{esc(var["id"])}"'
+                        f'{" checked" if i == 0 else ""}><span>{esc(var["name"])}</span></label>'
+                        for i, var in enumerate(variants))
+        rows.append(f'<fieldset class="axis"><legend>{esc(axis.replace("-", " ").capitalize())}</legend>'
+                    f'<div class="pills">{pills}</div></fieldset>')
+    panels = []
+    for i, (cid, name, combo, conflicts) in enumerate(combos):
+        label = esc(name[len(entry["name"]) + 2:-1])
+        panels.append(f'<div class="vpanel{" on" if i == 0 else ""}" data-combo="{esc(cid)}">'
+                      f'<p class="vname">{label}</p><ul class="facts">{facts(combo)}</ul>'
+                      f'{area_and_links(entry, combo, conflicts)}</div>')
+    return f'<div class="vpick" data-entry="{eid}">{"".join(rows)}{"".join(panels)}</div>'
+
+
+PICK_SCRIPT = """<script>
+document.documentElement.classList.add("vpick-on");
+for (const card of document.querySelectorAll(".vpick")) {
+  const show = () => {
+    const id = [card.dataset.entry, ...Array.from(card.querySelectorAll(".axis"),
+      (f) => f.querySelector("input:checked").value)].join("--");
+    for (const p of card.querySelectorAll(".vpanel")) p.classList.toggle("on", p.dataset.combo === id);
+  };
+  card.addEventListener("change", show);
+  show();
+}
+</script>
+"""
+
+
 def card(entry):
     eid = esc(entry["id"])
     placeholder = entry.get("status") == "placeholder"
@@ -71,22 +115,9 @@ def card(entry):
     note = f'<p class="note-line">{esc(entry["note"])}</p>' if entry.get("note") else ""
     if len(combos) == 1:
         _, _, combo, _ = combos[0]
-        dl = downloads(combo)
-        body = (f'<ul class="facts">{facts(combo)}</ul>'
-                f'<p class="area"><span>Work area</span> {esc(size(v(combo, "machine", "work_area")))}</p>'
-                f'<p class="links"><a href="{eid}.toml" download>TOML</a>{" " + dl if dl else ""}</p>')
+        body = f'<ul class="facts">{facts(combo)}</ul>{area_and_links(entry, combo, set())}'
     else:
-        rows = []
-        for _, name, combo, conflicts in combos:
-            label = esc(name[len(entry["name"]) + 2:-1])
-            area = size(v(combo, "machine", "work_area"))
-            if ("machine", "work_area") in conflicts:
-                area = "not known (sources disagree)"
-            rows.append(f'<li><span class="combo">{label}</span><span class="combo-area">{esc(area)}</span>'
-                        f'{downloads(combo)}</li>')
-        body = (f'<ul class="facts">{facts(entry)}</ul>'
-                f'<p class="area"><span>{len(combos)} combinations</span></p><ul class="combos">{"".join(rows)}</ul>'
-                f'<p class="links"><a href="{eid}.toml" download>TOML</a></p>')
+        body = picker(entry, combos)
     sources = "".join(f'<li><a href="{esc(s["url"])}">{esc(s["title"])}</a></li>' if "url" in s
                       else f'<li>{esc(s["title"])}</li>' for s in entry["sources"])
     return (f'<article class="mcard{" is-placeholder" if placeholder else ""}">{head}{note}{body}'
@@ -126,9 +157,10 @@ def main():
 built with, every value with the vendor document it comes from. Free to use for anything
 (<a href="LICENSE.txt">CC0 1.0</a>).</p>
 <div class="mintro">
-<p><strong>LightBurn.</strong> Every GRBL laser, in every module and extension combination, comes as a bundle for
-LightBurn 2 (<code>.lbzip</code>, open it with LightBurn) and as a device file for LightBurn 1.x (<code>.lbdev</code>,
-Devices window, Import). They carry controller, work area, connection and S value scale; check them against
+<p><strong>LightBurn.</strong> Every GRBL laser comes as a bundle for LightBurn 2 (<code>.lbzip</code>, open it
+with LightBurn) and as a device file for LightBurn 1.x (<code>.lbdev</code>, Devices window, Import). For a machine
+with modules or extensions, pick yours on its card; the bundle below holds every combination.
+They carry controller, work area, connection and S value scale; check them against
 your machine before the first job.</p>
 <p class="actions"><a class="btn" href="lightburn/{BUNDLE}.lbzip" download>All {len(ready)} for LightBurn 2</a>
 <a class="btn secondary" href="lightburn/{BUNDLE}.lbdev" download>All for LightBurn 1.x</a></p>
@@ -136,7 +168,7 @@ your machine before the first job.</p>
 describe it; the note says what is missing. Have the manual? <a href="{DB}">A pull request is very welcome.</a></p>
 </div>
 {"".join(groups)}
-<p class="muted">{len(entries)} entries ({placeholders} placeholders), snapshot of
+{PICK_SCRIPT}<p class="muted">{len(entries)} entries ({placeholders} placeholders), snapshot of
 <a href="{DB}/tree/{esc(commit)}">machine-database {esc(commit[:7])}</a> ({esc(source.get("commit date", ""))}).</p>
 """
     page = bd.page("../", "Machines - Curvyo", "Open machine database: laser cutters and CNC mills with sourced values, "
