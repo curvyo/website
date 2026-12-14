@@ -112,16 +112,17 @@ def card(entry):
     head = (f'<h3 id="{eid}">{esc(entry["name"])}'
             + (' <span class="badge">placeholder</span>' if placeholder else "") + "</h3>"
             + f'<p class="vendor">{esc(entry["vendor"])}</p>')
-    note = f'<p class="note-line">{esc(entry["note"])}</p>' if entry.get("note") else ""
     if len(combos) == 1:
         _, _, combo, _ = combos[0]
         body = f'<ul class="facts">{facts(combo)}</ul>{area_and_links(entry, combo, set())}'
     else:
         body = picker(entry, combos)
+    note = f'<p class="note-line">{esc(entry["note"])}</p>' if entry.get("note") else ""
     sources = "".join(f'<li><a href="{esc(s["url"])}">{esc(s["title"])}</a></li>' if "url" in s
                       else f'<li>{esc(s["title"])}</li>' for s in entry["sources"])
-    return (f'<article class="mcard{" is-placeholder" if placeholder else ""}">{head}{note}{body}'
-            f'<details><summary>Sources ({len(entry["sources"])})</summary><ul>{sources}</ul></details></article>')
+    return (f'<article class="mcard{" is-placeholder" if placeholder else ""}">{head}{body}'
+            f'<details><summary>{"What is missing, sources" if entry.get("note") else "Sources"} ({len(entry["sources"])})'
+            f'</summary>{note}<ul>{sources}</ul></details></article>')
 
 
 def main():
@@ -153,19 +154,13 @@ def main():
             groups.append(f'<section class="mgroup"><h2 id="{kind}">{esc(title)} <span class="count">{len(mine)}</span></h2>'
                           f'<div class="mcards">{"".join(card(e) for e in mine)}</div></section>')
     body = f"""<h1 id="machines">Machines</h1>
-<p class="lede">Laser cutters and CNC mills from the open <a href="{DB}">machine database</a>: what each machine is
-built with, every value with the vendor document it comes from. Free to use for anything
-(<a href="LICENSE.txt">CC0 1.0</a>).</p>
+<p class="lede">Laser cutters and CNC mills from the open <a href="{DB}">machine database</a>, every value with its
+source. Free to use (<a href="LICENSE.txt">CC0</a>).</p>
 <div class="mintro">
-<p><strong>LightBurn.</strong> Every GRBL laser comes as a bundle for LightBurn 2 (<code>.lbzip</code>, open it
-with LightBurn) and as a device file for LightBurn 1.x (<code>.lbdev</code>, Devices window, Import). For a machine
-with modules or extensions, pick yours on its card; the bundle below holds every combination.
-They carry controller, work area, connection and S value scale; check them against
-your machine before the first job.</p>
 <p class="actions"><a class="btn" href="lightburn/{BUNDLE}.lbzip" download>All {len(ready)} for LightBurn 2</a>
 <a class="btn secondary" href="lightburn/{BUNDLE}.lbdev" download>All for LightBurn 1.x</a></p>
-<p><span class="badge">placeholder</span> means the machine is known, but vendor documents don't yet give enough to
-describe it; the note says what is missing. Have the manual? <a href="{DB}">A pull request is very welcome.</a></p>
+<p class="muted">LightBurn 1.x: Devices, Import. Check the values before the first job. Dashed cards are
+placeholders; <a href="{DB}">manuals and pull requests welcome</a>.</p>
 </div>
 {"".join(groups)}
 {PICK_SCRIPT}<p class="muted">{len(entries)} entries ({placeholders} placeholders), snapshot of
