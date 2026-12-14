@@ -422,6 +422,7 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
     layout_cls = "docs-layout" + (" has-toc" if toc_html else "") + (" no-nav" if index_layout else "") + layout_extra
     cur_docs = ' aria-current="page"' if current_nav == "docs" else ""
     cur_specs = ' aria-current="page"' if current_nav == "specs" else ""
+    cur_machines = ' aria-current="page"' if current_nav == "machines" else ""
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -446,6 +447,7 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
       <a href="{r}features.html">Features</a>
       <a href="{r}docs/index.html"{cur_docs}>Documentation</a>
       <a href="{r}specs/index.html"{cur_specs}>Specs</a>
+      <a href="{r}machines/index.html"{cur_machines}>Machines</a>
     </nav>
     <button class="theme-toggle" type="button" hidden aria-label="Switch colour theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="sun" cx="12" cy="12" r="4.2"/><path class="rays" d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/><path class="moon" d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z"/></svg></button>
   </div>
@@ -467,6 +469,7 @@ def page(depth_to_root, title, description, body_html, nav_html, toc_html, curre
       <a href="{r}features.html">Features</a>
       <a href="{r}docs/index.html">Documentation</a>
       <a href="{r}specs/index.html">Specs</a>
+      <a href="{r}machines/index.html">Machines</a>
       <a href="https://github.com/curvyo/curvyo">Source code</a>
       <a href="{r}imprint.html">Imprint</a>
       <a href="{r}privacy.html">Privacy</a>

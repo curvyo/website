@@ -24,6 +24,10 @@ specs/                snapshot of the product's feature specs: one <id>-<slug>.m
 specs/SOURCE.txt     the product commit the specs snapshot comes from, and the folders that had no specification.md
 tools/sync-docs.sh    re-copies docs/ from a product checkout
 tools/sync-specs.sh   re-copies the specification.md of every spec folder from a product checkout
+machines/             snapshot of the machine database (entries, scripts/lightburn.py, SCHEMA.md, LICENSE; CC0 1.0)
+machines/SOURCE.txt   the machine-database commit the snapshot comes from
+tools/sync-machines.sh re-copies machines/ from a machine-database checkout
+tools/build-machines.py builds _site/machines/: the list page, every entry as TOML, a LightBurn .lbzip per laser and one with all lasers
 tools/build.sh        builds _site/: copies the pages and assets, generates the docs
 tools/build-docs.py   renders docs/**/*.md to _site/docs/**/*.html (stdlib only): docs index, navigation, table of contents, heading anchors
 tools/docs.css        styles of the generated docs pages (published as docs/docs.css)
@@ -99,6 +103,17 @@ Like the docs sync it only reads the product checkout (`git archive`). For every
 
 State of a spec, derived from its `Status:` line: starts with `Done` is Done (`Done except ...` is Partly done); starts with `In progress`, `Ready` or `Draft` is that state; any other line that mentions `Done` (`Slice 1 Done`, `Part A Done`, `Stage 1 Done`) is Partly done; anything else is Draft and listed as unmapped in the build output. Links to other specs (Markdown links, and code spans such as `0112` or `specs/0049-.../`) point to the generated page; links to files that are not published (adrs.md, plan.md, source files, docs/) go to the product repository on GitHub; an anchor that does not exist is dropped.
 
+## Sync the machine database
+
+```sh
+tools/sync-machines.sh /path/to/machine-database            # from origin/main of that checkout (default path: ../machine-database)
+tools/sync-machines.sh /path/to/machine-database some-ref   # or from another ref
+```
+
+Copies `data/machines/*.toml`, `scripts/lightburn.py`, `SCHEMA.md` and `LICENSE` into `machines/` and writes
+`machines/SOURCE.txt`. The build writes the LightBurn bundles with that copied `lightburn.py`, so the downloads always
+match the database snapshot. Review `git diff --stat` and commit.
+
 ## Check
 
 ```sh
@@ -121,7 +136,7 @@ The site is plain files: copy the repository root (without `.git` and `tools/`) 
 
 ## Licence
 
-AGPL-3.0-or-later, same as the product (product ADR 0006); see `LICENSE`. The Markdown files under `docs/` and `specs/` (and the pages generated from them) are a copy of the product repository's documents.
+AGPL-3.0-or-later, same as the product (product ADR 0006); see `LICENSE`. The Markdown files under `docs/` and `specs/` (and the pages generated from them) are a copy of the product repository's documents. `machines/` and the files generated from it are a copy of the machine database, CC0 1.0 (`machines/LICENSE`).
 
 ## Hosting
 

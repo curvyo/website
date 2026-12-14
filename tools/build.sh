@@ -12,4 +12,5 @@ cd "$here"
 cp -r index.html why.html features.html imprint.html privacy.html style.css favicon.svg CNAME assets "$out"/
 python3 -I tools/build-docs.py "$out"
 python3 -I tools/build-specs.py "$out"
+python3 -I tools/build-machines.py "$out"
 touch "$out/.nojekyll"

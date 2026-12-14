@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Generates the machines page and its downloads from the machine database snapshot in machines/ (stdlib only).
+
+Usage: python3 -I tools/build-machines.py <site-root>   (tools/build.sh calls it with _site)
+
+Writes <site-root>/machines/index.html (one row per entry with its values and sources), every entry as .toml, one
+LightBurn bundle per laser entry and one bundle with all lasers. The LightBurn files are written by the database's
+own scripts/lightburn.py (copied into machines/ by tools/sync-machines.sh), so the site and the database agree.
+Page chrome and styling are those of tools/build-docs.py (imported, not copied).
+"""
+import importlib.util
+import os
+import shutil
+import sys
+import tomllib
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+SRC = HERE.parent / "machines"
+DB = "https://github.com/curvyo/machine-database"
+BUNDLE = "curvyo-lasers.lbzip"
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+bd = load("build_docs", HERE / "build-docs.py")
+lightburn = load("lightburn", SRC / "lightburn.py")
+esc = bd.esc
+
+
+def v(entry, table, key):
+    return entry.get(table, {}).get(key, {}).get("v")
+
+
+def size(value):
+    return " × ".join(f"{x:g}" for x in value) + " mm"
+
+
+def row(entry):
+    eid = entry["id"]
+    kind = v(entry, "machine", "kind")
+    facts = [kind.upper() if kind == "cnc" else kind, v(entry, "machine", "controller")]
+    if v(entry, "laser", "optical_power_w"):
+        facts.append(f"{v(entry, 'laser', 'optical_power_w'):g} W")
+    if v(entry, "cnc", "z_travel"):
+        facts.append(f"Z {v(entry, 'cnc', 'z_travel'):g} mm")
+    sources = ", ".join(f'<a href="{esc(s["url"])}">{esc(s["title"])}</a>' if "url" in s else esc(s["title"])
+                        for s in entry["sources"])
+    downloads = [f'<a href="{esc(eid)}.toml" download>TOML</a>']
+    if kind == "laser":
+        downloads.append(f'<a href="lightburn/{esc(eid)}.lbzip" download>LightBurn</a>')
+    return (f'<tr id="{esc(eid)}"><th scope="row">{esc(entry["name"])}<br><span class="muted">{esc(entry["vendor"])}</span></th>'
+            f'<td>{esc(", ".join(facts))}</td><td>{esc(size(v(entry, "machine", "work_area")))}</td>'
+            f'<td>{sources}</td><td>{" · ".join(downloads)}</td></tr>')
+
+
+def main():
+    out = Path(sys.argv[1]) / "machines"
+    (out / "lightburn").mkdir(parents=True, exist_ok=True)
+    files = sorted(SRC.glob("*.toml"))
+    entries = [tomllib.loads(p.read_text(encoding="utf-8")) for p in files]
+    entries.sort(key=lambda e: (e["vendor"].lower(), e["name"].lower()))
+    lasers = [e for e in entries if v(e, "machine", "kind") == "laser"]
+
+    for path in files:
+        shutil.copyfile(path, out / path.name)
+    for entry in lasers:
+        lightburn.write_devices([entry], out / "lightburn" / f"{entry['id']}.lbzip")
+    if lasers:
+        lightburn.write_devices(lasers, out / "lightburn" / BUNDLE)
+    shutil.copyfile(SRC / "LICENSE", out / "LICENSE.txt")
+
+    source = dict(line.split(": ", 1) for line in (SRC / "SOURCE.txt").read_text().splitlines()[1:] if ": " in line)
+    commit = source.get("commit", "")
+    body = f"""<h1 id="machines">Machines</h1>
+<p>Facts about laser cutters and CNC mills from the <a href="{DB}">Curvyo machine database</a>: what each machine is built
+with, every value with the vendor document it comes from. Free to use for anything (<a href="LICENSE.txt">CC0 1.0</a>).</p>
+<p>Each laser can be downloaded as a LightBurn device bundle (<code>.lbzip</code>, import it in LightBurn's Devices window).
+A bundle carries only controller, work area, connection and S value scale; LightBurn keeps its defaults for the rest.
+Check the values against your machine before the first job.</p>
+<p><a class="btn" href="lightburn/{BUNDLE}" download>All {len(lasers)} lasers for LightBurn</a></p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Machine</th><th scope="col">Kind</th><th scope="col">Work area</th><th scope="col">Sources</th><th scope="col">Download</th></tr></thead>
+<tbody>
+{chr(10).join(row(e) for e in entries)}
+</tbody></table></div>
+<p class="muted">{len(entries)} entries, snapshot of <a href="{DB}/tree/{esc(commit)}">machine-database {esc(commit[:7])}</a>
+({esc(source.get("commit date", ""))}). Missing a machine or found a wrong value? Open an issue or a pull request there.</p>
+"""
+    page = bd.page("../", "Machines - Curvyo", "Curvyo machine database: laser cutters and CNC mills with sourced values, "
+                   "as TOML and as LightBurn device bundles.", body, "", "", current_nav="machines", index_layout=True)
+    (out / "index.html").write_text(page, encoding="utf-8")
+    print(f"machines: {len(entries)} entries, {len(lasers)} LightBurn bundles")
+
+
+if __name__ == "__main__":
+    main()

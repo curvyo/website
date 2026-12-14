@@ -85,3 +85,6 @@
 
 .no-nav .doc-group h2 { border-top: 0; margin-top: 0; padding-top: 0; }
 .no-nav .doc-group { padding-top: 3rem; }
+
+/* machines page (tools/build-machines.py) */
+.doc .muted { color: var(--muted); font-size: .9em; }
