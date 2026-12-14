@@ -12,12 +12,12 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 sha=$(git -C "$src" rev-parse --verify "$ref^{commit}")
-git -C "$src" archive "$sha" data/machines scripts/lightburn.py SCHEMA.md LICENSE | tar -x -C "$tmp"
+git -C "$src" archive "$sha" data/machines scripts/lightburn.py scripts/machines.py SCHEMA.md LICENSE | tar -x -C "$tmp"
 
 rm -rf "$here/machines"
 mkdir -p "$here/machines"
 cp "$tmp"/data/machines/*.toml "$here/machines/"
-cp "$tmp/scripts/lightburn.py" "$tmp/SCHEMA.md" "$tmp/LICENSE" "$here/machines/"
+cp "$tmp/scripts/lightburn.py" "$tmp/scripts/machines.py" "$tmp/SCHEMA.md" "$tmp/LICENSE" "$here/machines/"
 count=$(ls "$here"/machines/*.toml | wc -l)
 
 {
@@ -26,7 +26,7 @@ count=$(ls "$here"/machines/*.toml | wc -l)
   echo "ref: $ref"
   echo "commit date: $(git -C "$src" show -s --format=%cs "$sha")"
   echo "entries: $count"
-  echo "copied: data/machines/*.toml, scripts/lightburn.py, SCHEMA.md, LICENSE"
+  echo "copied: data/machines/*.toml, scripts/lightburn.py, scripts/machines.py, SCHEMA.md, LICENSE"
 } > "$here/machines/SOURCE.txt"
 
 python3 -I "$here/tools/build-machines.py" "$tmp/site"   # fails early if the new snapshot does not build

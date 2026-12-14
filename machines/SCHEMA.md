@@ -68,6 +68,56 @@ Rules (checked by `scripts/check.py`; the Curvyo app checks the same and is the 
   ship inside LightBurn, Fusion or other programs are never read or copied, and profile files are never added
   to this repository. Values from other open projects may be used to find a source, never as the source.
 
+## Variants
+
+One machine often comes with interchangeable parts: laser modules, an axis extension, a bigger bed. Such an entry
+describes the parts as `[[variants]]` instead of one file per combination. Each variant belongs to an `axis`
+(`module`, `extension`, ...); a buildable machine is one variant per axis. Every variant can state any value of
+`[machine]` (except `kind`), `[laser]`, `[cnc]`, `[connection]`, `[tool_change]` and `[settings]`, sourced like
+every other value; it is laid over the base entry.
+
+```toml
+[machine]                       # base: true unless a chosen variant says otherwise
+kind       = { v = "laser", src = "support", at = "Main Features" }
+controller = { v = "grbl",  src = "own", at = "checked 2026-12-14" }
+work_area  = { v = [400, 400], src = "support", at = "Engraving Area" }
+
+[[variants]]
+axis = "module"
+id   = "lu2-10a"
+name = "LU2-10A, 10 W"
+laser.optical_power_w = { v = 10, src = "support", at = "LU2-10A Optical Power" }
+
+[[variants]]
+axis = "module"
+id   = "lu3-20a"
+name = "LU3-20A, 20 W"
+machine.work_area     = { v = [400, 380], src = "support", at = "Engraving Area (LU3-20A)" }
+laser.optical_power_w = { v = 20, src = "support", at = "LU3-20A Optical Power" }
+
+[[variants]]
+axis = "extension"
+id   = "none"
+name = "no extension"
+
+[[variants]]
+axis = "extension"
+id   = "y-850"
+name = "Y extension kit"
+machine.work_area = { v = [400, 850], src = "own", at = "measured 2026-12-14" }
+```
+
+- `axis` and `id` are lower case `a-z 0-9 -`; `id` is unique in the entry; `name` is shown to people.
+- Every axis lists at least two variants, the plain one included (`no extension`).
+- A combination's id is `<entry id>--<variant id>--<variant id>` (axes in file order); its name is
+  `<name> (<variant name>, <variant name>)`. `scripts/machines.py` expands them.
+- A variant states only what it changes; the usual value belongs in the base. In the example, LU2-10A without
+  extension is 400 × 400 (base), LU3-20A without extension 400 × 380, LU2-10A with the kit 400 × 850.
+- When two chosen variants state different values for the same key, that key is unknown for the combination:
+  nothing is guessed (LU3-20A with the kit above has no work area until a source gives it). A complete entry gives every
+  combination a controller and a work area, except where its variants disagree on one.
+- LightBurn export writes one device per combination.
+
 ## Controllers
 
 `machine.controller` names what runs the machine: lower case `a-z 0-9 -`. Use one of these when it fits,
