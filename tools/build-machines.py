@@ -3,13 +3,13 @@
 
 Usage: python3 -I tools/build-machines.py <site-root>   (tools/build.sh calls it with _site)
 
-Writes <site-root>/machines/index.html (one row per entry with its values and sources), every entry as .toml, and per laser
-and for all lasers together a LightBurn 2 bundle (.lbzip) and a LightBurn 1.x device file (.lbdev). The LightBurn files are written by the database's
-own scripts/lightburn.py (copied into machines/ by tools/sync-machines.sh), so the site and the database agree.
-Page chrome and styling are those of tools/build-docs.py (imported, not copied).
+Writes <site-root>/machines/index.html (one card per entry, grouped by kind, with its values, variant combinations
+and sources), machines.css, every entry as .toml, and per GRBL laser combination and for all of them together a
+LightBurn 2 bundle (.lbzip) and a LightBurn 1.x device file (.lbdev). The LightBurn files and the variant
+combinations come from the database's own scripts (lightburn.py, machines.py, copied into machines/ by
+tools/sync-machines.sh), so the site and the database agree. Page chrome is that of tools/build-docs.py.
 """
 import importlib.util
-import os
 import shutil
 import sys
 import tomllib
@@ -20,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "machines"
 DB = "https://github.com/curvyo/machine-database"
 BUNDLE = "curvyo-lasers"   # .lbzip for LightBurn 2, .lbdev for LightBurn 1.x
+KINDS = [("laser", "Lasers"), ("cnc", "CNC mills and routers")]
 
 
 def load(name, path):
@@ -31,6 +32,7 @@ def load(name, path):
 
 bd = load("build_docs", HERE / "build-docs.py")
 lightburn = load("lightburn", SRC / "lightburn.py")
+machines = load("machines", SRC / "machines.py")
 esc = bd.esc
 
 
@@ -39,30 +41,56 @@ def v(entry, table, key):
 
 
 def size(value):
-    return " × ".join(f"{x:g}" for x in value) + " mm"
+    return " × ".join(f"{x:g}" for x in value) + " mm" if value else "not known"
 
 
-def row(entry):
-    eid = entry["id"]
-    kind = v(entry, "machine", "kind")
+def downloads(combo):
+    if lightburn.not_exportable(combo):
+        return ""
+    cid = esc(combo["id"])
+    return (f'<span class="dl">LightBurn <a href="lightburn/{cid}.lbzip" download>2.x</a> · '
+            f'<a href="lightburn/{cid}.lbdev" download>1.x</a></span>')
+
+
+def facts(entry):
+    out = [v(entry, "machine", "controller") or "controller not known"]
+    for label, table, key, unit in (("", "laser", "optical_power_w", " W"), ("", "laser", "wavelength_nm", " nm"),
+                                    ("Z ", "cnc", "z_travel", " mm"), ("", "machine", "max_speed", " mm/min")):
+        if v(entry, table, key):
+            out.append(f"{label}{v(entry, table, key):g}{unit}")
+    return "".join(f"<li>{esc(f)}</li>" for f in out)
+
+
+def card(entry):
+    eid = esc(entry["id"])
     placeholder = entry.get("status") == "placeholder"
-    facts = [kind.upper() if kind == "cnc" else kind, v(entry, "machine", "controller") or "controller not known"]
-    if v(entry, "laser", "optical_power_w"):
-        facts.append(f"{v(entry, 'laser', 'optical_power_w'):g} W")
-    if v(entry, "cnc", "z_travel"):
-        facts.append(f"Z {v(entry, 'cnc', 'z_travel'):g} mm")
-    sources = ", ".join(f'<a href="{esc(s["url"])}">{esc(s["title"])}</a>' if "url" in s else esc(s["title"])
-                        for s in entry["sources"])
-    downloads = [f'<a href="{esc(eid)}.toml" download>TOML</a>']
-    if not lightburn.not_exportable(entry):
-        downloads.append(f'LightBurn <a href="lightburn/{esc(eid)}.lbzip" download>2.x</a> / '
-                         f'<a href="lightburn/{esc(eid)}.lbdev" download>1.x</a>')
-    area = v(entry, "machine", "work_area")
-    name = esc(entry["name"]) + (' <span class="badge">placeholder</span>' if placeholder else "")
-    note = f'<br><span class="muted">{esc(entry["note"])}</span>' if entry.get("note") else ""
-    return (f'<tr id="{esc(eid)}"><th scope="row">{name}<br><span class="muted">{esc(entry["vendor"])}</span></th>'
-            f'<td>{esc(", ".join(facts))}</td><td>{esc(size(area)) if area else "not known"}</td>'
-            f'<td>{sources}{note}</td><td>{" · ".join(downloads)}</td></tr>')
+    combos = machines.expand(entry)
+    head = (f'<h3 id="{eid}">{esc(entry["name"])}'
+            + (' <span class="badge">placeholder</span>' if placeholder else "") + "</h3>"
+            + f'<p class="vendor">{esc(entry["vendor"])}</p>')
+    note = f'<p class="note-line">{esc(entry["note"])}</p>' if entry.get("note") else ""
+    if len(combos) == 1:
+        _, _, combo, _ = combos[0]
+        dl = downloads(combo)
+        body = (f'<ul class="facts">{facts(combo)}</ul>'
+                f'<p class="area"><span>Work area</span> {esc(size(v(combo, "machine", "work_area")))}</p>'
+                f'<p class="links"><a href="{eid}.toml" download>TOML</a>{" " + dl if dl else ""}</p>')
+    else:
+        rows = []
+        for _, name, combo, conflicts in combos:
+            label = esc(name[len(entry["name"]) + 2:-1])
+            area = size(v(combo, "machine", "work_area"))
+            if ("machine", "work_area") in conflicts:
+                area = "not known (sources disagree)"
+            rows.append(f'<li><span class="combo">{label}</span><span class="combo-area">{esc(area)}</span>'
+                        f'{downloads(combo)}</li>')
+        body = (f'<ul class="facts">{facts(entry)}</ul>'
+                f'<p class="area"><span>{len(combos)} combinations</span></p><ul class="combos">{"".join(rows)}</ul>'
+                f'<p class="links"><a href="{eid}.toml" download>TOML</a></p>')
+    sources = "".join(f'<li><a href="{esc(s["url"])}">{esc(s["title"])}</a></li>' if "url" in s
+                      else f'<li>{esc(s["title"])}</li>' for s in entry["sources"])
+    return (f'<article class="mcard{" is-placeholder" if placeholder else ""}">{head}{note}{body}'
+            f'<details><summary>Sources ({len(entry["sources"])})</summary><ul>{sources}</ul></details></article>')
 
 
 def main():
@@ -71,44 +99,51 @@ def main():
     files = sorted(SRC.glob("*.toml"))
     entries = [tomllib.loads(p.read_text(encoding="utf-8")) for p in files]
     entries.sort(key=lambda e: (e["vendor"].lower(), e["name"].lower()))
-    lasers = [e for e in entries if not lightburn.not_exportable(e)]
+    ready, _ = lightburn.devices_of(entries)
     placeholders = sum(e.get("status") == "placeholder" for e in entries)
 
     for path in files:
         shutil.copyfile(path, out / path.name)
-    for entry in lasers:
+    for combo in ready:
         for suffix in (".lbzip", ".lbdev"):
-            lightburn.write_devices([entry], out / "lightburn" / f"{entry['id']}{suffix}")
-    if lasers:
+            lightburn.write_devices([combo], out / "lightburn" / f"{combo['id']}{suffix}")
+    if ready:
         for suffix in (".lbzip", ".lbdev"):
-            lightburn.write_devices(lasers, out / "lightburn" / f"{BUNDLE}{suffix}")
+            lightburn.write_devices(ready, out / "lightburn" / f"{BUNDLE}{suffix}")
     shutil.copyfile(SRC / "LICENSE", out / "LICENSE.txt")
+    shutil.copyfile(HERE / "machines.css", out / "machines.css")
 
     source = dict(line.split(": ", 1) for line in (SRC / "SOURCE.txt").read_text().splitlines()[1:] if ": " in line)
     commit = source.get("commit", "")
+    groups = []
+    for kind, title in KINDS:
+        mine = [e for e in entries if v(e, "machine", "kind") == kind]
+        if mine:
+            groups.append(f'<section class="mgroup"><h2 id="{kind}">{esc(title)} <span class="count">{len(mine)}</span></h2>'
+                          f'<div class="mcards">{"".join(card(e) for e in mine)}</div></section>')
     body = f"""<h1 id="machines">Machines</h1>
-<p>Facts about laser cutters and CNC mills from the <a href="{DB}">Curvyo machine database</a>: what each machine is built
-with, every value with the vendor document it comes from. Free to use for anything (<a href="LICENSE.txt">CC0 1.0</a>).</p>
-<p>Each laser can be downloaded for LightBurn: as a bundle for LightBurn 2 (<code>.lbzip</code>, open it with LightBurn)
-or as a device file for LightBurn 1.x (<code>.lbdev</code>, Devices window, Import).
-A bundle carries only controller, work area, connection and S value scale; LightBurn keeps its defaults for the rest.
-Only GRBL lasers have LightBurn files. Check the values against your machine before the first job.</p>
-<p>Machines marked <span class="badge">placeholder</span> are known, but vendor documents don't yet give
-enough to describe them; the note says what is missing. Have the manual? A pull request is very welcome.</p>
-<p><a class="btn" href="lightburn/{BUNDLE}.lbzip" download>All {len(lasers)} GRBL lasers for LightBurn 2</a>
-<a class="btn secondary" href="lightburn/{BUNDLE}.lbdev" download>for LightBurn 1.x</a></p>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Machine</th><th scope="col">Kind</th><th scope="col">Work area</th><th scope="col">Sources</th><th scope="col">Download</th></tr></thead>
-<tbody>
-{chr(10).join(row(e) for e in entries)}
-</tbody></table></div>
-<p class="muted">{len(entries)} entries ({placeholders} placeholders), snapshot of <a href="{DB}/tree/{esc(commit)}">machine-database {esc(commit[:7])}</a>
-({esc(source.get("commit date", ""))}). Missing a machine or found a wrong value? Open an issue or a pull request there.</p>
+<p class="lede">Laser cutters and CNC mills from the open <a href="{DB}">machine database</a>: what each machine is
+built with, every value with the vendor document it comes from. Free to use for anything
+(<a href="LICENSE.txt">CC0 1.0</a>).</p>
+<div class="mintro">
+<p><strong>LightBurn.</strong> Every GRBL laser, in every module and extension combination, comes as a bundle for
+LightBurn 2 (<code>.lbzip</code>, open it with LightBurn) and as a device file for LightBurn 1.x (<code>.lbdev</code>,
+Devices window, Import). They carry controller, work area, connection and S value scale; check them against
+your machine before the first job.</p>
+<p class="actions"><a class="btn" href="lightburn/{BUNDLE}.lbzip" download>All {len(ready)} for LightBurn 2</a>
+<a class="btn secondary" href="lightburn/{BUNDLE}.lbdev" download>All for LightBurn 1.x</a></p>
+<p><span class="badge">placeholder</span> means the machine is known, but vendor documents don't yet give enough to
+describe it; the note says what is missing. Have the manual? <a href="{DB}">A pull request is very welcome.</a></p>
+</div>
+{"".join(groups)}
+<p class="muted">{len(entries)} entries ({placeholders} placeholders), snapshot of
+<a href="{DB}/tree/{esc(commit)}">machine-database {esc(commit[:7])}</a> ({esc(source.get("commit date", ""))}).</p>
 """
-    page = bd.page("../", "Machines - Curvyo", "Curvyo machine database: laser cutters and CNC mills with sourced values, "
-                   "as TOML and as LightBurn device bundles.", body, "", "", current_nav="machines", index_layout=True)
+    page = bd.page("../", "Machines - Curvyo", "Open machine database: laser cutters and CNC mills with sourced values, "
+                   "as TOML and as LightBurn device files.", body, "", "", current_nav="machines", index_layout=True,
+                   layout_extra=" machines-page", head_extra='<link rel="stylesheet" href="machines.css">\n')
     (out / "index.html").write_text(page, encoding="utf-8")
-    print(f"machines: {len(entries)} entries, {placeholders} placeholders, {len(lasers)} lasers for LightBurn")
+    print(f"machines: {len(entries)} entries, {placeholders} placeholders, {len(ready)} LightBurn devices")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,8 @@ rate and S value scale. Everything else (simulation speeds, dock layout, port na
 and is ignored. The file must be the machine vendor's own published profile; cite its download URL with --url,
 or use --own for a profile you made for your own machine. The file itself is never added to this repository.
 
-export writes a LightBurn device file from GRBL laser entries (placeholders and other controllers are skipped). A .lbzip bundles them with
+export writes a LightBurn device file from GRBL laser entries, one device per variant combination (placeholders,
+other controllers and combinations without a known work area are skipped). A .lbzip bundles them with
 a LightBurn manifest. Values the entry does not state are left at LightBurn's defaults.
 """
 import argparse
@@ -24,6 +25,9 @@ import re
 import sys
 import tomllib
 import zipfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import machines  # noqa: E402  (scripts/machines.py: variant combinations)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MANIFEST = "LightBurnSoftware.json"
@@ -152,7 +156,19 @@ def not_exportable(entry):
         return "a placeholder"
     if v("machine", "controller") not in ("grbl", "grblhal"):
         return f"controller {v('machine', 'controller')!r}: only GRBL lasers are exported"
+    if not v("machine", "work_area"):
+        return "work area not known"
     return None
+
+
+def devices_of(entries):
+    """Every combination of the given entries that can become a LightBurn device, and notes on the rest."""
+    ready, skipped = [], []
+    for entry in entries:
+        for combo_id, _, combo in machines.combinations(entry):
+            why = not_exportable(combo)
+            (skipped.append(f"{combo_id}: skipped, {why}") if why else ready.append(combo))
+    return ready, skipped
 
 
 def to_device(entry):
@@ -249,10 +265,9 @@ def main(argv):
     try:
         if args.command == "export":
             entries = [tomllib.loads(p.read_text(encoding="utf-8")) for p in args.entries]
-            for entry in entries:
-                if not_exportable(entry):
-                    print(f"{entry.get('id')}: skipped, {not_exportable(entry)}", file=sys.stderr)
-            entries = [e for e in entries if not not_exportable(e)]
+            entries, skipped = devices_of(entries)
+            for note in skipped:
+                print(note, file=sys.stderr)
             if not entries:
                 raise Problem("no GRBL laser entries to export")
             write_devices(entries, args.out)
