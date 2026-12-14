@@ -3,8 +3,8 @@
 
 Usage: python3 -I tools/build-machines.py <site-root>   (tools/build.sh calls it with _site)
 
-Writes <site-root>/machines/index.html (one row per entry with its values and sources), every entry as .toml, one
-LightBurn bundle per laser entry and one bundle with all lasers. The LightBurn files are written by the database's
+Writes <site-root>/machines/index.html (one row per entry with its values and sources), every entry as .toml, and per laser
+and for all lasers together a LightBurn 2 bundle (.lbzip) and a LightBurn 1.x device file (.lbdev). The LightBurn files are written by the database's
 own scripts/lightburn.py (copied into machines/ by tools/sync-machines.sh), so the site and the database agree.
 Page chrome and styling are those of tools/build-docs.py (imported, not copied).
 """
@@ -19,7 +19,7 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "machines"
 DB = "https://github.com/curvyo/machine-database"
-BUNDLE = "curvyo-lasers.lbzip"
+BUNDLE = "curvyo-lasers"   # .lbzip for LightBurn 2, .lbdev for LightBurn 1.x
 
 
 def load(name, path):
@@ -54,7 +54,8 @@ def row(entry):
                         for s in entry["sources"])
     downloads = [f'<a href="{esc(eid)}.toml" download>TOML</a>']
     if kind == "laser":
-        downloads.append(f'<a href="lightburn/{esc(eid)}.lbzip" download>LightBurn</a>')
+        downloads.append(f'LightBurn <a href="lightburn/{esc(eid)}.lbzip" download>2.x</a> / '
+                         f'<a href="lightburn/{esc(eid)}.lbdev" download>1.x</a>')
     return (f'<tr id="{esc(eid)}"><th scope="row">{esc(entry["name"])}<br><span class="muted">{esc(entry["vendor"])}</span></th>'
             f'<td>{esc(", ".join(facts))}</td><td>{esc(size(v(entry, "machine", "work_area")))}</td>'
             f'<td>{sources}</td><td>{" · ".join(downloads)}</td></tr>')
@@ -71,9 +72,11 @@ def main():
     for path in files:
         shutil.copyfile(path, out / path.name)
     for entry in lasers:
-        lightburn.write_devices([entry], out / "lightburn" / f"{entry['id']}.lbzip")
+        for suffix in (".lbzip", ".lbdev"):
+            lightburn.write_devices([entry], out / "lightburn" / f"{entry['id']}{suffix}")
     if lasers:
-        lightburn.write_devices(lasers, out / "lightburn" / BUNDLE)
+        for suffix in (".lbzip", ".lbdev"):
+            lightburn.write_devices(lasers, out / "lightburn" / f"{BUNDLE}{suffix}")
     shutil.copyfile(SRC / "LICENSE", out / "LICENSE.txt")
 
     source = dict(line.split(": ", 1) for line in (SRC / "SOURCE.txt").read_text().splitlines()[1:] if ": " in line)
@@ -81,10 +84,12 @@ def main():
     body = f"""<h1 id="machines">Machines</h1>
 <p>Facts about laser cutters and CNC mills from the <a href="{DB}">Curvyo machine database</a>: what each machine is built
 with, every value with the vendor document it comes from. Free to use for anything (<a href="LICENSE.txt">CC0 1.0</a>).</p>
-<p>Each laser can be downloaded as a LightBurn device bundle (<code>.lbzip</code>, import it in LightBurn's Devices window).
+<p>Each laser can be downloaded for LightBurn: as a bundle for LightBurn 2 (<code>.lbzip</code>, open it with LightBurn)
+or as a device file for LightBurn 1.x (<code>.lbdev</code>, Devices window, Import).
 A bundle carries only controller, work area, connection and S value scale; LightBurn keeps its defaults for the rest.
 Check the values against your machine before the first job.</p>
-<p><a class="btn" href="lightburn/{BUNDLE}" download>All {len(lasers)} lasers for LightBurn</a></p>
+<p><a class="btn" href="lightburn/{BUNDLE}.lbzip" download>All {len(lasers)} lasers for LightBurn 2</a>
+<a class="btn secondary" href="lightburn/{BUNDLE}.lbdev" download>for LightBurn 1.x</a></p>
 <div class="table-wrap"><table>
 <thead><tr><th scope="col">Machine</th><th scope="col">Kind</th><th scope="col">Work area</th><th scope="col">Sources</th><th scope="col">Download</th></tr></thead>
 <tbody>
@@ -96,7 +101,7 @@ Check the values against your machine before the first job.</p>
     page = bd.page("../", "Machines - Curvyo", "Curvyo machine database: laser cutters and CNC mills with sourced values, "
                    "as TOML and as LightBurn device bundles.", body, "", "", current_nav="machines", index_layout=True)
     (out / "index.html").write_text(page, encoding="utf-8")
-    print(f"machines: {len(entries)} entries, {len(lasers)} LightBurn bundles")
+    print(f"machines: {len(entries)} entries, {len(lasers)} lasers for LightBurn")
 
 
 if __name__ == "__main__":
